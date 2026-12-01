@@ -25,13 +25,17 @@ const flags = vi.hoisted(() => ({ syncRunning: false, failBackup: false, ticking
 // Trash buckets are named by the second (trashTimestamp). With
 // `tickingClock`, every call returns the next second — the slow-machine case
 // where a commit straddles a second boundary, made deterministic.
+// The minute prefix comes from the real clock: a hard-coded date ages past
+// TRASH_RETENTION_DAYS and prepareTrashDir's auto-prune then deletes the
+// bucket mid-commit (this test broke that way 30 days after it was written).
 vi.mock("./atomic", async (importOriginal) => {
   const real = await importOriginal<typeof import("./atomic")>();
+  const minute = real.trashTimestamp().slice(0, -2); // "YYYYMMDDTHHMM"
   let tick = 0;
   return {
     ...real,
     trashTimestamp: vi.fn(() =>
-      flags.tickingClock ? `20261028T1200${String(tick++ % 60).padStart(2, "0")}` : real.trashTimestamp(),
+      flags.tickingClock ? `${minute}${String(tick++ % 60).padStart(2, "0")}` : real.trashTimestamp(),
     ),
   };
 });
