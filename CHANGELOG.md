@@ -7,6 +7,34 @@ seskupené po datech. Vyčerpávající historie je v `git log` — sem patří
 jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 (pravidlo: docs / changelog / readme se drží aktuální).
 
+## 2026-12
+
+### Bezpečnostní podlaha pro `cross-spawn` (GHSA-ghv9-86vm-4v8m)
+- `pnpm audit --prod` hlásil critical: command injection v `cross-spawn`
+  7.0.x při spouštění `.bat`/`.cmd` **na Windows** (tahá ho `@prisma/client
+  → prisma → @prisma/dev → foreground-child`). Na Linuxu ani macOS
+  nezneužitelné, ale shodilo by týdenní Runtime security — přidán override
+  `cross-spawn@>=7.0.0 <7.1.2 → ^7.1.2` v `pnpm-workspace.yaml` (lock: 7.1.2).
+  Odebrat, až Prisma zvedne závislost sama.
+
+### Závislosti: iron-session 9.1.1 + patch/minor bumpy (Dependabot #56)
+- **iron-session 9.1.0 → 9.1.1** — `destroy()` už nepřebije neawaitovaný
+  `save()` (uživatel by zůstal přihlášený). Nás se to netýkalo: všechna
+  volání `session.save()` jsou awaitovaná.
+- **next-intl 4.16.2** (rychlejší párování cest v middlewaru, oprava
+  `localeCookie` flagů — `localeCookie` máme vypnutý), **recharts 3.11.2**
+  (themy, opravy Tooltip/Brush), **lucide-react 1.82**, **vite 8.4.0**,
+  **vitest 5.1.2**, **postcss 8.5.34**, **eslint-plugin-sonarjs 4.2.3**,
+  typy `@types/{node,react,leaflet}`. #56 nahradil #55.
+- Lint (64 warningů, 0 chyb — beze změny), typecheck, 664 testů, build OK
+  (6 varování Turbopacku — stejná jako před bumpem).
+
+### Test koše: časovaná bomba
+- Test `findUpdateImport` „one trash bucket“ měl v mocku natvrdo bucket
+  `20261028T1200ss`; po 30 dnech ho auto-prune v `prepareTrashDir` smazal
+  hned po vytvoření a test padal i na `main`. Prefix teď bere skutečné
+  hodiny. Produkční kód beze změny.
+
 ## 2026-11
 
 ### Bezpečnostní podlaha pro `effect` (GHSA-7589-6fvf-x4pw)
