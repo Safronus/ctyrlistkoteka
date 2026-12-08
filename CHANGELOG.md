@@ -9,6 +9,15 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Vývojové závislosti: minimatch 11.0.10 (Dependabot alerty)
+- Tři alerty na `minimatch` jen ve vývojových nástrojích:
+  GHSA-g3hv-75wg-m249 a GHSA-c859-jr93-m5j4 (10.2.6 přes `typescript-eslint`
+  8.72.2) a GHSA-3924-r96c-gp9w (11.0.9 přes `eslint-plugin-sonarjs`).
+- Jen aktualizace lockfile v rámci rozsahů: `typescript-eslint` 8.74.0
+  (8.75.0 ještě blokoval `minimumReleaseAge`), minimatch 11.0.10. Do
+  produkce se nic z toho nedostane.
+- Lint (64 warningů, 0 chyb, beze změny), typecheck, 664 testů OK.
+
 ### Bezpečnostní podlahy: dompurify 3.5.1 a unzipper 0.12.5
 - Runtime security 2026-12-07 hlásil high v **dompurify** 3.4.17 (přes
   jsPDF v adminových QR exportech; GHSA-hrxw-jjj6-2g2j a
