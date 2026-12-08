@@ -9,6 +9,28 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Bezpečnostní podlahy: dompurify 3.5.1 a unzipper 0.12.5
+- Runtime security 2026-12-07 hlásil high v **dompurify** 3.4.17 (přes
+  jsPDF v adminových QR exportech; GHSA-hrxw-jjj6-2g2j a
+  GHSA-qm7q-q8h9-jg8q, bypass `SAFE_FOR_TEMPLATES`). Override zvednut na
+  `dompurify@<3.5.1 → ^3.5.1`. jsPDF `.html()` nepoužíváme, reálný dopad
+  byl nulový.
+- 2026-12-07 večer přibyl high v **unzipper** ≤ 0.12.3 (Zip Slip,
+  GHSA-2756-j7rr-9464) přes `exceljs → unzipper` 0.10.14. exceljs ho
+  používá jen ve streamovém readeru (`Parse`, ne `Extract` na disk), my
+  voláme `xlsx.load`, takže nezneužitelné. Přesto override
+  `unzipper@<0.12.4 → ^0.12.5`, jinak by audit dál padal.
+- unzipper 0.12 rozbil Turbopack build (líný `require('@aws-sdk/client-s3')`)
+  → `exceljs` přidán do `serverExternalPackages` (gotchas #39).
+- Zbývá moderate **glob** 7.2.3 (GHSA-c6wh-w8c3-cv3g) přes
+  `exceljs → archiver → archiver-utils`. Oprava je až v glob 14 (jiné API,
+  žádný backport do 7.x) a týká se jen `ignore` vzorů, které archiver
+  v exceljs nepoužívá. Override by xlsx export rozbil, takže glob necháváme.
+  Audit práh je high, kontrolu neshazuje.
+- Lint (64 warningů, 0 chyb, beze změny), typecheck, 664 testů, build OK.
+  Smoke test exceljs (stream writer, stream reader přes unzipper 0.12.5,
+  `xlsx.load`) i přes externalizovaný symlink z `.next/node_modules` prošel.
+
 ### Bezpečnostní podlaha pro `cross-spawn` (GHSA-ghv9-86vm-4v8m)
 - `pnpm audit --prod` hlásil critical: command injection v `cross-spawn`
   7.0.x při spouštění `.bat`/`.cmd` **na Windows** (tahá ho `@prisma/client

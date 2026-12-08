@@ -1012,3 +1012,19 @@ trashTimestamp()` a předávej ho do **každého** `prepareTrashDir(scope,
 bucket)`. Test: namockuj `trashTimestamp` tak, aby každé volání vrátilo
 další sekundu (`findUpdateImport.test.ts`, „keeps one commit in ONE trash
 bucket“) — chybu pak vyvolá deterministicky, ne jednou za 25 běhů.
+
+## 39. Override `unzipper` ≥ 0.12 rozbije Turbopack build přes `exceljs`
+
+**Co:** exceljs 4.4.0 (poslední vydání) tahá `unzipper` 0.10.x se Zip Slip
+zranitelností (GHSA-2756-j7rr-9464). Security override na `^0.12.5`
+projde `pnpm install`, lintem, typecheckem i testy, ale **`pnpm build`
+spadne** na `Module not found: '@aws-sdk/client-s3'` — unzipper 0.12 má
+v `lib/Open/index.js` líný `require` pro S3 zdroj a Turbopack ho chce
+vyřešit už při buildu (2026-12-08).
+
+**Jak aplikovat:** `exceljs` je v `serverExternalPackages`
+(`next.config.ts`), takže ho Node načítá z `node_modules` za běhu a k S3
+větvi se nikdy nedostane. Ověření: v `.next/node_modules/` musí být symlink
+`exceljs-<hash>` a round-trip `new Workbook() → writeBuffer → load` přes
+něj projde. Až exceljs zvedne unzipper sám, override zruš; external může
+zůstat.
