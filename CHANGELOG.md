@@ -9,6 +9,19 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Tabulka darování: exceljs → documonster
+- exceljs 4.4.0 se nevyvíjí a tahal zranitelné tranzitivní balíčky
+  (`unzipper` Zip Slip, `glob` 7). Nahrazen knihovnou **documonster 0.30.1**
+  (bez závislostí, pinnutá přesně), přepsán `src/lib/admin/dropXlsx.ts`.
+- Odstraněno: override `unzipper`, `exceljs` v `serverExternalPackages`.
+  `pnpm audit --prod` je čistý (0 nálezů, dřív moderate glob).
+- Ověření: export s documonsterem má stejná sloučení, rozbalovací seznamy,
+  zamčení listu, ukotvení, šířky sloupců i styly jako export z exceljs
+  (jediný rozdíl je styl skrytých buněk sloučení, gotchas #39), náhled
+  v QuickLooku je shodný. Import dává stejný výsledek pro export
+  z exceljs, z documonsteru i pro rich text / vzorce / odkazy. Nový
+  `dropXlsx.test.ts` (4 testy).
+
 ### Bezpečnostní podlahy: dompurify 3.5.1 a unzipper 0.12.5
 - Runtime security 2026-12-07 hlásil high v **dompurify** 3.4.17 (přes
   jsPDF v adminových QR exportech; GHSA-hrxw-jjj6-2g2j a

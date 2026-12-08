@@ -1013,18 +1013,23 @@ bucket)`. Test: namockuj `trashTimestamp` tak, aby každé volání vrátilo
 další sekundu (`findUpdateImport.test.ts`, „keeps one commit in ONE trash
 bucket“) — chybu pak vyvolá deterministicky, ne jednou za 25 běhů.
 
-## 39. Override `unzipper` ≥ 0.12 rozbije Turbopack build přes `exceljs`
+## 39. exceljs → documonster: knihovna pro xlsx a její pasti
 
-**Co:** exceljs 4.4.0 (poslední vydání) tahá `unzipper` 0.10.x se Zip Slip
-zranitelností (GHSA-2756-j7rr-9464). Security override na `^0.12.5`
-projde `pnpm install`, lintem, typecheckem i testy, ale **`pnpm build`
-spadne** na `Module not found: '@aws-sdk/client-s3'` — unzipper 0.12 má
-v `lib/Open/index.js` líný `require` pro S3 zdroj a Turbopack ho chce
-vyřešit už při buildu (2026-12-08).
+**Co:** exceljs 4.4.0 (poslední vydání, nevyvíjí se) tahal `unzipper` 0.10
+(Zip Slip, GHSA-2756-j7rr-9464) a `glob` 7. Override na unzipper 0.12 rozbil
+Turbopack build (líný `require('@aws-sdk/client-s3')`). Proto byl exceljs
+v 12/2026 nahrazen knihovnou **documonster** (bez závislostí). Kandidát
+`@cj-tech-master/excelts` je deprecated, documonster je jeho nástupce.
 
-**Jak aplikovat:** `exceljs` je v `serverExternalPackages`
-(`next.config.ts`), takže ho Node načítá z `node_modules` za běhu a k S3
-větvi se nikdy nedostane. Ověření: v `.next/node_modules/` musí být symlink
-`exceljs-<hash>` a round-trip `new Workbook() → writeBuffer → load` přes
-něj projde. Až exceljs zvedne unzipper sám, override zruš; external může
-zůstat.
+**Jak aplikovat:**
+- documonster je **0.x a skoro denně vydává breaking changes** → verze je
+  v `package.json` pinnutá přesně (bez `^`). Bump dělej ručně a vždy
+  s `src/lib/admin/dropXlsx.test.ts`.
+- API je funkcionální (`Cell.setFill(ws, r, c, …)`), ne metody na objektech.
+  Typ listu je `Worksheet.Handle`.
+- `Worksheet.merge` **nekopíruje styl** hlavní buňky do skrytých buněk
+  sloučení (exceljs ano). Vizuálně je to stejné, protože Excel kreslí
+  styl hlavní buňky a okraje z krajů oblasti, jen XML se liší.
+- `Workbook.read` potřebuje **přesný** `ArrayBuffer`. Celý `buf.buffer`
+  z Node Bufferu (sdílený pool) odmítne jako „not an XLSX package“, kdežto
+  exceljs to tiše snesl. Volající už krájejí přes `byteOffset`.

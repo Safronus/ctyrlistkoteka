@@ -45,11 +45,7 @@ const nextConfig: NextConfig = {
   //    and EVERY admin upload reported "chybí EXIF DateTimeOriginal" even for
   //    photos that have it. (scripts/sync.ts was unaffected — it runs under
   //    tsx, unbundled — so foundAt in the DB was always correct.)
-  //  - exceljs — its stream reader pulls in unzipper, which from 0.12 (forced
-  //    by the security override in pnpm-workspace.yaml) has a lazy
-  //    `require('@aws-sdk/client-s3')` for its S3 source. Turbopack tries to
-  //    resolve it at build time and fails; unbundled, Node never reaches it.
-  serverExternalPackages: ["yauzl", "exifr", "exceljs"],
+  serverExternalPackages: ["yauzl", "exifr"],
   experimental: {
     serverActions: {
       // Admin upload of find photos: each JPEG after prepare-upload is

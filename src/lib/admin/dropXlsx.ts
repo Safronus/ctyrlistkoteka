@@ -1,4 +1,11 @@
-import ExcelJS from "exceljs";
+import {
+  Cell,
+  Column,
+  Row,
+  Workbook,
+  Worksheet,
+  type CellValue,
+} from "documonster/excel";
 import { DropStatus } from "@/generated/prisma/client";
 import { parseGps, formatGpsDecimal } from "@/lib/parseGps";
 import {
@@ -106,51 +113,51 @@ const READ_ONLY = new Set(["landingUrl", "ordinal"]);
  * to tell the landing-page text from what is printed on the card without
  * being told.
  */
-function paintGroups(ws: ExcelJS.Worksheet, rowCount: number): void {
-  ws.spliceRows(1, 0, []);
-  const bandRow = ws.getRow(1);
-  const headRow = ws.getRow(2);
-  headRow.font = { bold: true };
-  headRow.alignment = { vertical: "middle", wrapText: true };
+function paintGroups(ws: Worksheet.Handle, rowCount: number): void {
+  Row.splice(ws, 1, 0, []);
+  const BAND_ROW = 1;
+  Row.setFont(ws, HEADER_ROW, { bold: true });
+  Row.setAlignment(ws, HEADER_ROW, { vertical: "middle", wrapText: true });
 
   let start = 1;
   for (let i = 0; i < COLUMNS.length; i++) {
     const col = COLUMNS[i]!;
     const next = COLUMNS[i + 1];
     const g = GROUPS[col.group];
-    for (const row of [bandRow, headRow]) {
-      const cell = row.getCell(i + 1);
-      cell.fill = {
+    for (const row of [BAND_ROW, HEADER_ROW]) {
+      Cell.setFill(ws, row, i + 1, {
         type: "pattern",
         pattern: "solid",
-        fgColor: { argb: row === bandRow ? g.header : g.fill },
-      };
-      cell.border = {
+        fgColor: { argb: row === BAND_ROW ? g.header : g.fill },
+      });
+      Cell.setBorder(ws, row, i + 1, {
         left: { style: "thin", color: { argb: "FFFFFFFF" } },
         right: { style: "thin", color: { argb: "FFFFFFFF" } },
-      };
+      });
     }
     // Tint the data cells too, so a column keeps its meaning as you
     // scroll away from the header.
     for (let r = 3; r < 3 + rowCount; r++) {
-      ws.getCell(r, i + 1).fill = {
+      Cell.setFill(ws, r, i + 1, {
         type: "pattern",
         pattern: "solid",
         fgColor: { argb: g.fill },
-      };
+      });
     }
     // One merged label per run of same-group columns.
     if (!next || next.group !== col.group) {
-      bandRow.getCell(start).value = g.label;
-      if (start !== i + 1) ws.mergeCells(1, start, 1, i + 1);
-      const c = bandRow.getCell(start);
-      c.font = { bold: true, size: 9 };
-      c.alignment = { horizontal: "center", vertical: "middle" };
+      Cell.setValue(ws, BAND_ROW, start, g.label);
+      if (start !== i + 1) Worksheet.merge(ws, BAND_ROW, start, BAND_ROW, i + 1);
+      Cell.setFont(ws, BAND_ROW, start, { bold: true, size: 9 });
+      Cell.setAlignment(ws, BAND_ROW, start, {
+        horizontal: "center",
+        vertical: "middle",
+      });
       start = i + 2;
     }
   }
-  bandRow.height = 18;
-  headRow.height = 28;
+  Row.setHeight(ws, BAND_ROW, 18);
+  Row.setHeight(ws, HEADER_ROW, 28);
 }
 
 /**
@@ -161,7 +168,7 @@ function paintGroups(ws: ExcelJS.Worksheet, rowCount: number): void {
  * or is it on the phone?") come up while looking at a column. So the
  * answers go directly beneath it.
  */
-function appendLegend(ws: ExcelJS.Worksheet, rowCount: number): void {
+function appendLegend(ws: Worksheet.Handle, rowCount: number): void {
   const first = HEADER_ROW + rowCount + 2;
   const lines: Array<[string, string]> = [
     [LEGEND_SENTINEL, ""],
@@ -211,22 +218,22 @@ function appendLegend(ws: ExcelJS.Worksheet, rowCount: number): void {
   ];
 
   lines.forEach(([term, explain], i) => {
-    const row = ws.getRow(first + i);
-    row.getCell(1).value = term;
-    row.getCell(3).value = explain;
+    const r = first + i;
+    Cell.setValue(ws, r, 1, term);
+    Cell.setValue(ws, r, 3, explain);
     if (term && !explain) {
-      row.getCell(1).font = { bold: true, size: 12 };
+      Cell.setFont(ws, r, 1, { bold: true, size: 12 });
     } else if (term) {
-      row.getCell(1).font = { bold: true, size: 10 };
-      row.getCell(3).font = { size: 10 };
-      row.getCell(3).alignment = { wrapText: true, vertical: "top" };
+      Cell.setFont(ws, r, 1, { bold: true, size: 10 });
+      Cell.setFont(ws, r, 3, { size: 10 });
+      Cell.setAlignment(ws, r, 3, { wrapText: true, vertical: "top" });
     }
     // Column B — the find number — is left EMPTY on every legend row, and
     // nothing here is merged across it. That is what lets the importer
     // walk past the legend: a row without a find number is not data. A
     // merged A:B cell would report its text in B and the legend would
     // come back as a hundred "«GPS» není číslo čtyřlístku" errors.
-    if (term && explain) ws.mergeCells(first + i, 3, first + i, 9);
+    if (term && explain) Worksheet.merge(ws, r, 3, r, 9);
   });
 }
 
@@ -245,7 +252,7 @@ function appendLegend(ws: ExcelJS.Worksheet, rowCount: number): void {
  * costs nothing.
  */
 async function lockStructure(
-  ws: ExcelJS.Worksheet,
+  ws: Worksheet.Handle,
   rowCount: number,
 ): Promise<void> {
   const lastDataRow = HEADER_ROW + rowCount;
@@ -258,11 +265,12 @@ async function lockStructure(
   for (let r = HEADER_ROW + 1; r <= lastDataRow; r++) {
     for (let c = 1; c <= COLUMNS.length; c++) {
       if (readOnlyCols.has(c)) continue;
-      ws.getCell(r, c).protection = { locked: false };
+      Cell.setProtection(ws, r, c, { locked: false });
     }
   }
 
-  await ws.protect("", {
+  // No password: the aim is the accident, not the determined editor.
+  await Worksheet.protect(ws, {
     // Selecting and sorting stay allowed — the sheet is for reading and
     // rearranging as much as for typing.
     selectLockedCells: true,
@@ -328,24 +336,23 @@ export async function buildDropXlsx(
   placers: string[],
   rows: DropXlsxRow[],
 ): Promise<Buffer> {
-  const wb = new ExcelJS.Workbook();
+  const wb = Workbook.create();
   wb.creator = "Čtyřlístkotéka";
-  const ws = wb.addWorksheet(DROP_SHEET_NAME);
+  const ws = Workbook.addWorksheet(wb, DROP_SHEET_NAME);
 
-  ws.columns = COLUMNS.map((c) => ({
-    key: c.key,
-    header: c.header,
-    width: c.width,
-  }));
+  Column.setDefinitions(
+    ws,
+    COLUMNS.map((c) => ({ key: c.key, header: c.header, width: c.width })),
+  );
   ws.views = [{ state: "frozen", ySplit: HEADER_ROW }];
 
   // Coordinates as TEXT. Left to itself a Czech-locale Google Sheet reads
   // "49.2245, 17.6712" as something to reformat, and the pair comes back
   // as a number or a date — the one column where that is unrecoverable.
-  ws.getColumn(columnLetter("gps")).numFmt = "@";
+  Column.setNumFmt(ws, columnLetter("gps"), "@");
 
   for (const r of rows) {
-    ws.addRow({
+    Row.add(ws, {
       ordinal: r.ordinal,
       findId: r.findId,
       area: r.area,
@@ -381,11 +388,11 @@ export async function buildDropXlsx(
   const validate = (key: string, formula: string, allowBlank: boolean) => {
     const col = columnLetter(key);
     for (let i = HEADER_ROW + 1; i <= last; i++) {
-      ws.getCell(`${col}${i}`).dataValidation = {
+      Cell.setValidation(ws, `${col}${i}`, {
         type: "list",
         allowBlank,
         formulae: [formula],
-      };
+      });
     }
   };
   validate("status", statusList, false);
@@ -399,8 +406,8 @@ export async function buildDropXlsx(
 
   // A second sheet as the manual — the operator opening this in six
   // months shouldn't have to guess what an empty cell does.
-  const help = wb.addWorksheet("Návod");
-  help.columns = [{ width: 110 }];
+  const help = Workbook.addWorksheet(wb, "Návod");
+  Column.setDefinitions(help, [{ width: 110 }]);
   for (const line of [
     `Sada: ${campaignName}`,
     "",
@@ -425,11 +432,11 @@ export async function buildDropXlsx(
     "• Chyba v jediném řádku zastaví celý soubor a vypíše se i s číslem řádku — nic se neuloží napůl.",
     "• Stav: " + DROP_STATUS_ORDER.map((s) => DROP_STATUS_LABEL[s]).join(", "),
   ]) {
-    help.addRow([line]);
+    Row.add(help, [line]);
   }
 
-  const out = await wb.xlsx.writeBuffer();
-  return Buffer.from(out);
+  const out = await Workbook.toBuffer(wb);
+  return Buffer.from(out.buffer, out.byteOffset, out.byteLength);
 }
 
 export interface ParsedDropRow {
@@ -463,7 +470,7 @@ export interface ParseDropXlsxResult {
   errors: string[];
 }
 
-function cellText(v: ExcelJS.CellValue): string {
+function cellText(v: CellValue): string {
   if (v === null || v === undefined) return "";
   if (typeof v === "object") {
     // Rich text / formula results / hyperlinks.
@@ -492,12 +499,12 @@ const HEADER_ALIASES: Record<string, string> = {
 };
 
 function readHeaderRow(
-  ws: ExcelJS.Worksheet,
+  ws: Worksheet.Handle,
   rowIndex: number,
 ): Map<string, number> {
   const out = new Map<string, number>();
-  ws.getRow(rowIndex).eachCell((cell, col) => {
-    const text = cellText(cell.value).trim().toLowerCase();
+  Row.eachAddress(ws, rowIndex, (address, _row, col) => {
+    const text = cellText(Cell.getValue(ws, address)).trim().toLowerCase();
     if (!text) return;
     const key =
       COLUMNS.find((c) => c.header.toLowerCase() === text)?.key ??
@@ -514,9 +521,9 @@ const STATUS_BY_LABEL = new Map<string, DropStatus>(
 export async function parseDropXlsx(
   data: ArrayBuffer,
 ): Promise<ParseDropXlsxResult> {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(data);
-  const ws = wb.getWorksheet(DROP_SHEET_NAME) ?? wb.worksheets[0];
+  const wb = await Workbook.read(data);
+  const ws =
+    Workbook.getWorksheet(wb, DROP_SHEET_NAME) ?? Workbook.listWorksheets(wb)[0];
   if (!ws) return { rows: [], errors: ["Soubor neobsahuje žádný list."] };
 
   // Headers are matched by NAME, so reordering columns in Excel — which
@@ -547,12 +554,12 @@ export async function parseDropXlsx(
   const rows: ParsedDropRow[] = [];
   const seen = new Set<number>();
 
-  for (let r = headerRowIndex + 1; r <= ws.rowCount; r++) {
-    const row = ws.getRow(r);
+  const rowCount = Row.getCount(ws);
+  for (let r = headerRowIndex + 1; r <= rowCount; r++) {
     // The explanation block lives under the data; everything from its
     // heading down is prose, not rows.
-    if (cellText(row.getCell(1).value).trim() === LEGEND_SENTINEL) break;
-    const rawId = cellText(row.getCell(colByKey.get("findId")!).value).trim();
+    if (cellText(Cell.getValue(ws, r, 1)).trim() === LEGEND_SENTINEL) break;
+    const rawId = cellText(Cell.getValue(ws, r, colByKey.get("findId")!)).trim();
     if (!rawId) continue; // blank line — skip silently
     const findId = Number(rawId);
     if (!Number.isInteger(findId) || findId <= 0) {
@@ -569,7 +576,7 @@ export async function parseDropXlsx(
     const text = (key: string): string | undefined => {
       const col = colByKey.get(key);
       if (col === undefined) return undefined;
-      return cellText(row.getCell(col).value).trim();
+      return cellText(Cell.getValue(ws, r, col)).trim();
     };
 
     for (const key of [
