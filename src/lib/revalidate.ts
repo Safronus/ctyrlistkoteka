@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from "next/cache";
+import { invalidateChecksSummary } from "@/lib/admin/checksSummaryCache";
 
 /**
  * Invalidate every cache layer that depends on freshly synced data, so the
@@ -57,4 +58,7 @@ export function revalidatePublicSurfaces(): void {
   // it caches as written — so drop it here, or new finds would wait up to a
   // day to reach it.
   revalidatePath("/sitemap.xml");
+  // Synced data feeds the admin consistency checks too — drop their cached
+  // summary so the overview card reflects the sync right away.
+  invalidateChecksSummary();
 }

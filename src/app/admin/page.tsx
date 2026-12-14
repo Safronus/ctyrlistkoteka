@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { unstable_cache } from "next/cache";
 import {
@@ -17,6 +18,7 @@ import {
   Images as ImagesIcon,
   Languages,
   ListChecks,
+  Loader2,
   Map as MapIcon,
   MapPinned,
   Megaphone,
@@ -30,7 +32,7 @@ import {
 import { ensureAdminAuth } from "@/lib/admin/guard";
 import { listCredentials } from "@/lib/admin/credentials";
 import { readRecentAudit } from "@/lib/admin/audit";
-import { runChecksSummary } from "@/lib/admin/checks";
+import { getCachedChecksSummary } from "@/lib/admin/checksSummaryCache";
 import { checkSyncNeeded } from "@/lib/admin/syncNeeded";
 import {
   getDiskUsage,
@@ -141,7 +143,6 @@ export default async function AdminHomePage() {
   const [
     credentials,
     recentRaw,
-    checks,
     syncFinds,
     syncMaps,
     syncMeta,
@@ -154,7 +155,6 @@ export default async function AdminHomePage() {
     // batch upload writes 50 rows, we still want 20 logical events on
     // screen after aggregation.
     time("audit", readRecentAudit(200)),
-    time("checks", runChecksSummary(time)),
     // Per-scope sync-needed checks for the tile indicators below.
     // Each call does a dir-mtime vs. last-sync-success comparison —
     // bounded by the directory count for the scope (1–2 dirs),
@@ -180,7 +180,6 @@ export default async function AdminHomePage() {
         }
       : null;
   const recent = aggregateUploadBatches(recentRaw).slice(0, 20);
-  const checksOk = checks.totalIssues === 0;
   const findsNeedSync = syncFinds.needed;
   const mapsNeedSync = syncMaps.needed;
   const metaNeedSync = syncMeta.needed;
@@ -372,23 +371,21 @@ export default async function AdminHomePage() {
             "Uloží se ke stažení; ostrá pozadí zůstanou",
           ]}
         />
-        <FeatureCard
-          icon={ListChecks}
-          title="Kontroly konzistence"
-          status={checksOk ? "ok" : "warn"}
-          href="/admin/checks"
-          lines={
-            checksOk
-              ? [
-                  `Vše OK — všech ${checks.totalChecks} kontrol prošlo`,
-                  "Anonymizace, EXIF datum, originál ↔ výřez",
-                ]
-              : [
-                  `${checks.totalIssues} ${pluralIssues(checks.totalIssues)} v ${checks.failedChecks} z ${checks.totalChecks} kontrol`,
-                  "Klikni pro detail a opravu",
-                ]
+        {/* Streamed: the rest of the overview renders immediately and this
+            card fills in once the (cached) check summary resolves. */}
+        <Suspense
+          fallback={
+            <FeatureCard
+              icon={ListChecks}
+              title="Kontroly konzistence"
+              status="pending"
+              href="/admin/checks"
+              lines={["Počítám kontroly…", "Anonymizace, EXIF datum, originál ↔ výřez"]}
+            />
           }
-        />
+        >
+          <ChecksCard />
+        </Suspense>
         <FeatureCard
           icon={BarChart3}
           title="Návštěvnost"
@@ -502,6 +499,36 @@ function Group({
   );
 }
 
+/** Consistency-check card. Reads the cached summary (see
+ *  checksSummaryCache.ts) — a cache miss still runs all 15 checks, but inside
+ *  this Suspense boundary, so it no longer holds back the whole overview. */
+async function ChecksCard() {
+  // TEMPORARY render timing (2026-12-14) — see renderTiming.ts.
+  const timer = startRenderTimer("/admin#checks");
+  const checks = await timer.time("checksSummary", getCachedChecksSummary());
+  timer.done();
+  const checksOk = checks.totalIssues === 0;
+  return (
+    <FeatureCard
+      icon={ListChecks}
+      title="Kontroly konzistence"
+      status={checksOk ? "ok" : "warn"}
+      href="/admin/checks"
+      lines={
+        checksOk
+          ? [
+              `Vše OK — všech ${checks.totalChecks} kontrol prošlo`,
+              "Anonymizace, EXIF datum, originál ↔ výřez",
+            ]
+          : [
+              `${checks.totalIssues} ${pluralIssues(checks.totalIssues)} v ${checks.failedChecks} z ${checks.totalChecks} kontrol`,
+              "Klikni pro detail a opravu",
+            ]
+      }
+    />
+  );
+}
+
 function FeatureCard({
   icon: Icon,
   title,
@@ -515,8 +542,9 @@ function FeatureCard({
   /** "ok" — green check, neutral bg.
    *  "warn" — red bg + amber triangle, used when the card surfaces
    *           an actionable problem (e.g. failed consistency checks).
-   *  "todo" — placeholder card for sections not yet implemented. */
-  status: "ok" | "warn" | "todo";
+   *  "todo" — placeholder card for sections not yet implemented.
+   *  "pending" — value still loading (Suspense fallback). */
+  status: "ok" | "warn" | "todo" | "pending";
   /** Soft amber pill rendered next to the title when set — for
    *  scopes whose data dir has changed since the last successful
    *  `pnpm sync`. Doesn't escalate to `warn` because a pending sync
@@ -562,6 +590,11 @@ function FeatureCard({
           <AlertTriangle
             className="h-4 w-4 text-red-600"
             aria-label="problém"
+          />
+        ) : status === "pending" ? (
+          <Loader2
+            className="h-4 w-4 animate-spin text-gray-400"
+            aria-label="načítám"
           />
         ) : (
           <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-500">

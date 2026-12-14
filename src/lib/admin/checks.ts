@@ -17,7 +17,6 @@ import {
 } from "./jsonSchema";
 import { ADMIN_ROOTS } from "./paths";
 import { duplicateFindFiles } from "@/lib/duplicateFindFiles";
-import type { TimePhase } from "./renderTiming";
 
 /** Result of a single consistency check. The page renders one card
  *  per result; an empty `offenders` array is the green-check case.
@@ -1422,27 +1421,23 @@ async function checkMapsMissingEn(): Promise<MapCheckResult> {
   return { ...base, offenders };
 }
 
-/** `time` (optional, TEMPORARY 2026-12-14 — see renderTiming.ts) records
- *  each check's duration under its function name, so the admin render
- *  timing log shows which checks are slow. */
-export async function runAllChecks(time?: TimePhase): Promise<CheckResult[]> {
-  const t: TimePhase = time ?? ((_phase, work) => work);
+export async function runAllChecks(): Promise<CheckResult[]> {
   return Promise.all([
-    t("checkFindsInAnonLocsNotAnon", checkFindsInAnonLocsNotAnon()),
-    t("checkAnonFindsInPublicLoc", checkAnonFindsInPublicLoc()),
-    t("checkFindsWithoutDate", checkFindsWithoutDate()),
-    t("checkFindsWithoutGps", checkFindsWithoutGps()),
-    t("checkOriginalsWithoutCrop", checkOriginalsWithoutCrop()),
-    t("checkMapCenterOutsidePolygon", checkMapCenterOutsidePolygon()),
-    t("checkLocationIdDrift", checkLocationIdDrift()),
-    t("checkMultiplePrimaryImages", checkMultiplePrimaryImages()),
-    t("checkFilenameNotInJson", checkFilenameNotInJson()),
-    t("checkJsonNotInFilename", checkJsonNotInFilename()),
-    t("checkOriginalCropFilenameMismatch", checkOriginalCropFilenameMismatch()),
-    t("checkDuplicateFindFiles", checkDuplicateFindFiles()),
-    t("checkCropSameSizeAsOriginal", checkCropSameSizeAsOriginal()),
-    t("checkFindsMissingEn", checkFindsMissingEn()),
-    t("checkMapsMissingEn", checkMapsMissingEn()),
+    checkFindsInAnonLocsNotAnon(),
+    checkAnonFindsInPublicLoc(),
+    checkFindsWithoutDate(),
+    checkFindsWithoutGps(),
+    checkOriginalsWithoutCrop(),
+    checkMapCenterOutsidePolygon(),
+    checkLocationIdDrift(),
+    checkMultiplePrimaryImages(),
+    checkFilenameNotInJson(),
+    checkJsonNotInFilename(),
+    checkOriginalCropFilenameMismatch(),
+    checkDuplicateFindFiles(),
+    checkCropSameSizeAsOriginal(),
+    checkFindsMissingEn(),
+    checkMapsMissingEn(),
   ]);
 }
 
@@ -1467,14 +1462,14 @@ export const GPS_CHECK_ID = "finds-without-gps";
  *  `exifIssues` is split out separately so the sync page + file
  *  lists can surface a targeted warning ("X EXIF problems") without
  *  having to re-run the full check or guess from the aggregate. */
-export async function runChecksSummary(time?: TimePhase): Promise<{
+export async function runChecksSummary(): Promise<{
   totalIssues: number;
   failedChecks: number;
   totalChecks: number;
   exifIssues: number;
   gpsIssues: number;
 }> {
-  const results = await runAllChecks(time);
+  const results = await runAllChecks();
   let totalIssues = 0;
   let failedChecks = 0;
   let exifIssues = 0;

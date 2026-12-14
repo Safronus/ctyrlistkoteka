@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, Crop, Image as ImageIcon } from "lucide-react";
-import { runChecksSummary } from "@/lib/admin/checks";
+import { getFindIdsWithExifProblems } from "@/lib/admin/checks";
 import { ensureAdminAuth } from "@/lib/admin/guard";
 import { getStatus } from "@/lib/admin/syncRunner";
 import { Pm2RestartButton } from "./pm2-restart-button";
@@ -14,10 +14,14 @@ interface PageProps {
 
 export default async function AdminSyncPage({ searchParams }: PageProps) {
   await ensureAdminAuth();
-  const [status, checks] = await Promise.all([
+  // Only the EXIF count gates a sync, so query just that (one indexed
+  // `foundAt IS NULL` scan, always fresh) instead of running all 15
+  // consistency checks — the same set checkFindsWithoutDate() reports.
+  const [status, exifProblemIds] = await Promise.all([
     getStatus(),
-    runChecksSummary(),
+    getFindIdsWithExifProblems(),
   ]);
+  const exifIssues = exifProblemIds.size;
   const sp = await searchParams;
   const presetRaw = Array.isArray(sp.preset) ? sp.preset[0] : sp.preset;
   const preset =
@@ -51,9 +55,7 @@ export default async function AdminSyncPage({ searchParams }: PageProps) {
         </p>
       </header>
 
-      {checks.exifIssues > 0 && (
-        <ExifPreSyncBanner exifIssues={checks.exifIssues} />
-      )}
+      {exifIssues > 0 && <ExifPreSyncBanner exifIssues={exifIssues} />}
 
       <SyncPanel initialStatus={status} initialPreset={preset} />
 

@@ -9,6 +9,17 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Admin: přehled bez čekání na kontroly konzistence
+- Měření na produkci: přehled `/admin` trval 2–9,7 s, skoro celý čas
+  zabralo všech 15 kontrol konzistence (část z nich prochází desítky tisíc
+  souborů) — a po tu dobu stál celý Node proces, takže zdržoval i veřejný
+  web. Souběžné rendery (rychlé klikání tam a zpět) se navzájem dusily.
+- Souhrn kontrol je teď v cache (`admin-checks`, max 10 min) a karta se
+  streamuje přes `Suspense`, takže přehled naskočí hned. Cache se maže po
+  každém syncu a po každé auditované změně v adminu; `/admin/checks` dál
+  počítá naživo. `/admin/sync` místo všech kontrol čte jen počet nálezů
+  bez EXIF data (jediné, co gate syncu potřebuje).
+
 ### Admin: dočasné měření doby renderu
 - Navigace v adminu trvá několik sekund (`/admin` → `/admin/files/finds`
   ~4 s). Přehled `/admin` a `/admin/files/[scope]` zapisují do PM2 logu

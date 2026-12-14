@@ -92,6 +92,13 @@ export const FIND_REVALIDATE = 24 * 60 * 60; // 24 h
 // numbers for the whole window. Keep it short so any such split self-heals in
 // minutes rather than hours.
 export const STATS_REVALIDATE = 10 * 60; // 10 min
+// Admin overview: the consistency-check summary (all 15 checks, several of
+// them full directory scans — 2–9 s and they starve the event loop) is
+// cached under this tag. Admin mutations and every sync drop it at once
+// (revalidatePublicSurfaces + appendAudit); the TTL only bounds staleness
+// after changes the app never sees, e.g. a plain rsync from the Mac.
+export const ADMIN_CHECKS_CACHE_TAG = "admin-checks";
+export const ADMIN_CHECKS_CACHE_SECONDS = 10 * 60; // 10 min
 
 /**
  * Find-detail page falls back to this location's first non-anonymized map
