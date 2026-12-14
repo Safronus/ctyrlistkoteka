@@ -9,6 +9,13 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Závislosti: Dependabot #59
+- Minor/patch: `@simplewebauthn/browser` + `server` 14.2.0 (jen přísnější
+  ověřování — cross-origin u registrace, kontrola `counter`; naše same-origin
+  passkeys beze změny), next + eslint-config-next 16.5.1, next-intl 4.17.2,
+  lucide-react 1.90.0, vite 8.4.2, @types/node 24.19.5. Konflikt s odebraným
+  markerclusterem vyřešen (lockfile = PR bez markercluster).
+
 ### Závislosti: Dependabot #57 a úklid `leaflet.markercluster`
 - Dependabot #57 (minor/patch) mergnut: next a eslint-config-next 16.5.0,
   lucide-react 1.88.0, next-intl 4.16.3, recharts 3.11.3, sharp 0.35.6,
