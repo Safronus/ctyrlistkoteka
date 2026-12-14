@@ -14,7 +14,8 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
   lucide-react 1.88.0, next-intl 4.16.3, recharts 3.11.3, sharp 0.35.6,
   vite 8.4.1. Bezpečnostní opravy Next.js (16.4.5) jsme už měli.
 - `leaflet.markercluster` + `@types/leaflet.markercluster` odebrány: od
-  2026-04 (mapa bez markerů nálezů) je nic neimportuje. Místo majoru 2.0.0
+  2026-04 kreslí nálezy na mapě canvas vrstva a markercluster nic
+  neimportuje. Místo majoru 2.0.0
   z Dependabot #58 (ESM, breaking změny) tedy pryč úplně. S nimi i
   nepoužitá konstanta `MAP_CLUSTER_RADIUS`.
 

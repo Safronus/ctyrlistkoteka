@@ -66,7 +66,7 @@ jen odvozené WebP varianty (web ~1600 px, thumb ~400 px).
 | Ikony | lucide-react | |
 | DB | PostgreSQL + PostGIS 3 | prod: **nativní PG 18** (od 2026-10-30); lokální dev: `postgis/postgis:16-3.4` |
 | ORM | Prisma | pro geo sloupce používej raw SQL nebo `Unsupported("geometry")` |
-| Mapy | Leaflet + react-leaflet | OSM dlaždice, polygony lokalit, image overlays (bez markerů nálezů od 2026-04) |
+| Mapy | Leaflet + react-leaflet | OSM dlaždice, polygony lokalit, image overlays, nálezy jako canvas vrstva (`find-dots-canvas.ts`, bez markercluster) |
 | Grafy | Recharts | pro základní grafy; ECharts jen pokud Recharts nestačí |
 | Obrázky | sharp + heic-convert | server-side zpracování |
 | Cache agregací | Redis | jen pro statistiky; pokud start bez něj, použij in-memory + ISR |
