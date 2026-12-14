@@ -16,6 +16,7 @@ import {
 import { ensureAdminAuth } from "@/lib/admin/guard";
 import { getFindIdsWithRealPhotos } from "@/lib/findPhotos";
 import { prisma } from "@/lib/db";
+import { startRenderTimer } from "@/lib/admin/renderTiming";
 import { readFindNoteOverrides } from "@/lib/findNoteOverrides";
 import { checkSyncNeeded, type SyncScope } from "@/lib/admin/syncNeeded";
 import {
@@ -120,11 +121,16 @@ export default async function AdminScopeListPage({
   params,
   searchParams,
 }: PageProps) {
-  await ensureAdminAuth();
+  // TEMPORARY render timing (2026-12-14) — see renderTiming.ts.
+  const timer = startRenderTimer("/admin/files/[scope]");
+  const { time } = timer;
+  await time("auth", ensureAdminAuth());
   const { scope: scopeSlug } = await params;
   const sp = await searchParams;
   const scope = getScope(scopeSlug);
   if (!scope) notFound();
+  // Route label = validated scope slug only (fixed set), never user input.
+  timer.setRoute(`/admin/files/${scope.slug}`);
 
   // v2 maps are authoritative in data/maps/manifest.json and live nested
   // under Nosné mapy/ — the flat-file machinery below (listScope readdir,
@@ -176,7 +182,10 @@ export default async function AdminScopeListPage({
   if (scope.slug === "finds") {
     const cropsScope = getScope("crops");
     if (cropsScope) {
-      counterpartIds = await listScopeFindIds(cropsScope);
+      counterpartIds = await time(
+        "counterpartIds",
+        listScopeFindIds(cropsScope),
+      );
       counterpartLabel = "bez crops";
       counterpart = {
         slug: cropsScope.slug,
@@ -187,7 +196,10 @@ export default async function AdminScopeListPage({
   } else if (scope.slug === "crops") {
     const findsScope = getScope("finds");
     if (findsScope) {
-      counterpartIds = await listScopeFindIds(findsScope);
+      counterpartIds = await time(
+        "counterpartIds",
+        listScopeFindIds(findsScope),
+      );
       counterpartLabel = "bez originálu";
       counterpart = {
         slug: findsScope.slug,
@@ -206,7 +218,7 @@ export default async function AdminScopeListPage({
   let idExtractor: ((filename: string) => number | null) | null = null;
   if (scope.slug === "finds" || scope.slug === "crops") {
     idExtractor = extractFindId;
-    range = await analyzeIdRange(scope, idExtractor);
+    range = await time("idRange", analyzeIdRange(scope, idExtractor));
     rangeLabel = "Find ID";
   }
   // Duplicate-ID filter: when active, listScope keeps only the files
@@ -228,8 +240,8 @@ export default async function AdminScopeListPage({
   let gpsProblemIds: Set<number> | undefined;
   if (scope.slug === "finds" || scope.slug === "crops") {
     [exifProblemIds, gpsProblemIds] = await Promise.all([
-      getFindIdsWithExifProblems(),
-      getFindIdsWithoutGps(),
+      time("exifProblemIds", getFindIdsWithExifProblems()),
+      time("gpsProblemIds", getFindIdsWithoutGps()),
     ]);
   }
 
@@ -241,11 +253,14 @@ export default async function AdminScopeListPage({
   let findIdsWithNotes: Set<number> | undefined;
   if (scope.slug === "finds") {
     const [ovMap, notedRows] = await Promise.all([
-      readFindNoteOverrides(),
-      prisma.find.findMany({
-        where: { notes: { not: null } },
-        select: { id: true, notes: true },
-      }),
+      time("noteOverrides", readFindNoteOverrides()),
+      time(
+        "notedFinds",
+        prisma.find.findMany({
+          where: { notes: { not: null } },
+          select: { id: true, notes: true },
+        }),
+      ),
     ]);
     noteOverrides = {};
     for (const [k, v] of ovMap) noteOverrides[k] = v;
@@ -274,7 +289,10 @@ export default async function AdminScopeListPage({
   const syncBannerCfg = SYNC_BANNER_CONFIG[scope.slug];
   const syncBannerProps = syncBannerCfg
     ? {
-        result: await checkSyncNeeded([syncBannerCfg.preset]),
+        result: await time(
+          "syncNeeded",
+          checkSyncNeeded([syncBannerCfg.preset]),
+        ),
         preset: syncBannerCfg.preset,
         label: syncBannerCfg.label,
       }
@@ -316,16 +334,19 @@ export default async function AdminScopeListPage({
   // the next render — the upload form already calls router.refresh() on
   // success, so the figure reflects freshly uploaded files automatically.
   const [{ total, entries }, diskBytes, diskFreeBytes] = await Promise.all([
-    listScope(scope, {
-      query: query || undefined,
-      offset,
-      limit: pageSize,
-      duplicatesOnly,
-      excludeFindIds: uncoveredOnly ? counterpartIds : undefined,
-      keepName,
-    }),
-    getScopeDiskBytes(scope),
-    getScopeDiskFreeBytes(scope),
+    time(
+      "listScope",
+      listScope(scope, {
+        query: query || undefined,
+        offset,
+        limit: pageSize,
+        duplicatesOnly,
+        excludeFindIds: uncoveredOnly ? counterpartIds : undefined,
+        keepName,
+      }),
+    ),
+    time("diskBytes", getScopeDiskBytes(scope)),
+    time("diskFreeBytes", getScopeDiskFreeBytes(scope)),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -335,13 +356,15 @@ export default async function AdminScopeListPage({
   // unchanged because the badge only cares about set membership and
   // 17k IDs is still trivial JSON.
   const findsWithDonationPhoto =
-    scope.slug === "finds" ? await getFindIdsWithRealPhotos() : undefined;
+    scope.slug === "finds"
+      ? await time("donationPhotoIds", getFindIdsWithRealPhotos())
+      : undefined;
 
   // Global uncovered count for the summary line. Read this scope's
   // own ID set and count IDs missing from the counterpart.
   let uncoveredCount: number | undefined;
   if (counterpartIds) {
-    const ownIds = await listScopeFindIds(scope);
+    const ownIds = await time("ownIds", listScopeFindIds(scope));
     let n = 0;
     for (const id of ownIds) {
       if (!counterpartIds.has(id)) n += 1;
@@ -389,6 +412,15 @@ export default async function AdminScopeListPage({
       ? `/admin/files/${scope.slug}?${qs}`
       : `/admin/files/${scope.slug}`;
   };
+
+  // Counts only (sizes of what gets serialised to the client), no values.
+  timer.done({
+    rows: entries.length,
+    total,
+    noteLsp: noteLsp ? Object.keys(noteLsp).length : 0,
+    donationPhotoIds: findsWithDonationPhoto?.size ?? 0,
+    counterpartIds: counterpartIds?.size ?? 0,
+  });
 
   return (
     <div className="space-y-4">

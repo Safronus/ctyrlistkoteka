@@ -9,6 +9,15 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Admin: dočasné měření doby renderu
+- Navigace v adminu trvá několik sekund (`/admin` → `/admin/files/finds`
+  ~4 s). Přehled `/admin` a `/admin/files/[scope]` zapisují do PM2 logu
+  jeden řádek `admin_render_timing` na render: trasa, názvy fází,
+  milisekundy a počty (nikdy hodnoty, názvy souborů, poznámky ani GPS).
+  Přehled měří i každou z 15 kontrol konzistence zvlášť.
+- Dočasné (`src/lib/admin/renderTiming.ts`) — po nalezení a opravě
+  pomalých fází se odstraní.
+
 ### Závislosti: Dependabot #59
 - Minor/patch: `@simplewebauthn/browser` + `server` 14.2.0 (jen přísnější
   ověřování — cross-origin u registrace, kontrola `counter`; naše same-origin

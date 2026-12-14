@@ -40,6 +40,7 @@ import {
 } from "@/lib/admin/scopes";
 import { prisma } from "@/lib/db";
 import { getDistanceOriginLocationId } from "@/lib/admin/siteSettings";
+import { startRenderTimer } from "@/lib/admin/renderTiming";
 
 /** Total on-disk bytes of the source photos (originals + crops). Scanned
  *  sequentially so peak concurrent fs.stat stays at one scope's worth, and
@@ -129,8 +130,14 @@ function formatActivityTimeOnly(ts: string): string {
 }
 
 export default async function AdminHomePage() {
-  await ensureAdminAuth();
-  const distanceOriginId = await getDistanceOriginLocationId();
+  // TEMPORARY render timing (2026-12-14) — see renderTiming.ts.
+  const timer = startRenderTimer("/admin");
+  const { time } = timer;
+  await time("auth", ensureAdminAuth());
+  const distanceOriginId = await time(
+    "distanceOrigin",
+    getDistanceOriginLocationId(),
+  );
   const [
     credentials,
     recentRaw,
@@ -142,23 +149,24 @@ export default async function AdminHomePage() {
     findCount,
     findPhotoBytes,
   ] = await Promise.all([
-    listCredentials(),
+    time("credentials", listCredentials()),
     // Pull a larger tail than we ultimately display — when a single
     // batch upload writes 50 rows, we still want 20 logical events on
     // screen after aggregation.
-    readRecentAudit(200),
-    runChecksSummary(),
+    time("audit", readRecentAudit(200)),
+    time("checks", runChecksSummary(time)),
     // Per-scope sync-needed checks for the tile indicators below.
     // Each call does a dir-mtime vs. last-sync-success comparison —
     // bounded by the directory count for the scope (1–2 dirs),
     // negligible overhead even on cold cache.
-    checkSyncNeeded(["finds"]),
-    checkSyncNeeded(["maps"]),
-    checkSyncNeeded(["meta"]),
-    getDiskUsage(),
-    prisma.find.count(),
-    getFindPhotoBytes(),
+    time("syncNeeded:finds", checkSyncNeeded(["finds"])),
+    time("syncNeeded:maps", checkSyncNeeded(["maps"])),
+    time("syncNeeded:meta", checkSyncNeeded(["meta"])),
+    time("diskUsage", getDiskUsage()),
+    time("findCount", prisma.find.count()),
+    time("findPhotoBytes", getFindPhotoBytes()),
   ]);
+  timer.done();
   // Rough "how many more finds fit": average on-disk footprint per find
   // (originals + crops) projected onto the free space. null when we can't
   // divide (no finds yet, or the figure isn't available).
