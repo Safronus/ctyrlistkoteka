@@ -66,7 +66,7 @@ jen odvozené WebP varianty (web ~1600 px, thumb ~400 px).
 | Ikony | lucide-react | |
 | DB | PostgreSQL + PostGIS 3 | prod: **nativní PG 18** (od 2026-10-30); lokální dev: `postgis/postgis:16-3.4` |
 | ORM | Prisma | pro geo sloupce používej raw SQL nebo `Unsupported("geometry")` |
-| Mapy | Leaflet + react-leaflet | OSM dlaždice, markercluster, image overlays |
+| Mapy | Leaflet + react-leaflet | OSM dlaždice, polygony lokalit, image overlays (bez markerů nálezů od 2026-04) |
 | Grafy | Recharts | pro základní grafy; ECharts jen pokud Recharts nestačí |
 | Obrázky | sharp + heic-convert | server-side zpracování |
 | Cache agregací | Redis | jen pro statistiky; pokud start bez něj, použij in-memory + ISR |
@@ -240,7 +240,7 @@ Claude Code postupuje po fázích. **Po každé fázi se zastav a ukaž výstup 
 2. **Fáze 2 — Databáze**: Prisma schema dle `docs/data-schema.md`, první migrace, seed s několika falešnými nálezy. Výstup: dotaz `SELECT * FROM finds LIMIT 5` vrátí řádky.
 3. **Fáze 3 — Parsery a import**: `parseFilename`, `parseRanges`, `sync.ts` skript + `generate-images.ts`. Otestovat na vzorcích v `scripts/examples/`. Výstup: funkční `pnpm sync --dry-run`.
 4. **Fáze 4 — Stránka Sbírka**: list + detail s obrázky. Virtualizovaná mřížka, filtry, hledání. Výstup: funkční prohlížení 17k záznamů.
-5. **Fáze 5 — Stránka Mapa**: Leaflet, polygony, markercluster, PNG overlays. Výstup: interaktivní mapa.
+5. **Fáze 5 — Stránka Mapa**: Leaflet, polygony, PNG overlays. Výstup: interaktivní mapa.
 6. **Fáze 6 — Statistiky**: Recharts dashboardy, ISR cache. Výstup: `/statistiky` s grafy.
 7. **Fáze 7 — Deployment**: Nginx, PM2, systemd, SSL, GitHub Actions. Detail v `docs/deployment.md`. **Claude Code NEPŘIPOJUJE k produkčnímu VPS** — generuje skripty a návody, uživatel je spouští v Termiusu.
 8. **Fáze 8 — Import reálných dat**: uživatel nahraje data na VPS, spustí `pnpm sync`.

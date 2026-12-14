@@ -35,7 +35,6 @@ export const MAP_THUMB_QUALITY = 80;
 
 // Paging / UI
 export const FINDS_PER_PAGE = 48;
-export const MAP_CLUSTER_RADIUS = 80;
 
 /**
  * Find-dot sprite sizing on /mapa. The canvas overlay

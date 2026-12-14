@@ -72,7 +72,7 @@ stránky. Podrobnosti a pasti: gotchas #36.
 ## Škálovatelnost
 
 - **17k → 100k záznamů**: DB indexy pokryjí, paginace cursor-based.
-- **Mapa se 100k body**: klientský `leaflet.markercluster` zvládne cca 50k–100k bodů na rozumném HW. Nad 100k → server-side tiles (`/api/finds/tiles/{z}/{x}/{y}`) generované z PostGIS (`ST_ClusterDBSCAN`).
+- **Mapa**: od 2026-04 ukazuje jen lokality (polygony + overlay mapy), ne jednotlivé nálezy, takže počet nálezů ji nezatěžuje. Kdyby se body nálezů vracely, při desítkách tisíc bodů je potřeba clustering (klientský, nebo server-side tiles z PostGIS `ST_ClusterDBSCAN`); `leaflet.markercluster` byl jako nepoužitá závislost odebrán 2026-12.
 - **Obrázky**: `/generated/` se servíruje přímo Nginxem, ne Next.js. Při 100k nálezech × 1,5 fotky × (200 KB web + 30 KB thumb) ≈ **35 GB** — na 100 GB SSD bezpečně.
 - **Originály HEIC**: na VPS se nedrží. Pokud se v budoucnu objeví potřeba archivace online, přidá se abstrakce `ImageStorage` a druhá implementace (OVH Object Storage / S3).
 

@@ -9,6 +9,15 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Závislosti: Dependabot #57 a úklid `leaflet.markercluster`
+- Dependabot #57 (minor/patch) mergnut: next a eslint-config-next 16.5.0,
+  lucide-react 1.88.0, next-intl 4.16.3, recharts 3.11.3, sharp 0.35.6,
+  vite 8.4.1. Bezpečnostní opravy Next.js (16.4.5) jsme už měli.
+- `leaflet.markercluster` + `@types/leaflet.markercluster` odebrány: od
+  2026-04 (mapa bez markerů nálezů) je nic neimportuje. Místo majoru 2.0.0
+  z Dependabot #58 (ESM, breaking změny) tedy pryč úplně. S nimi i
+  nepoužitá konstanta `MAP_CLUSTER_RADIUS`.
+
 ### Vývojové závislosti: minimatch 11.0.10 (Dependabot alerty)
 - Tři alerty na `minimatch` jen ve vývojových nástrojích:
   GHSA-g3hv-75wg-m249 a GHSA-c859-jr93-m5j4 (10.2.6 přes `typescript-eslint`
