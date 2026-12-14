@@ -23,7 +23,6 @@ import {
   analyzeIdRange,
   extractFindId,
   getScope,
-  getScopeDiskBytes,
   getScopeDiskFreeBytes,
   listScope,
   listScopeFindIds,
@@ -329,11 +328,11 @@ export default async function AdminScopeListPage({
         }
       : undefined;
 
-  // Total disk usage runs in parallel with the (paginated) listing so
-  // the full-directory stat scan doesn't add serial latency. Updates on
-  // the next render — the upload form already calls router.refresh() on
-  // success, so the figure reflects freshly uploaded files automatically.
-  const [{ total, entries }, diskBytes, diskFreeBytes] = await Promise.all([
+  // Free space only (one statfs). The scope's own usage used to be summed
+  // here with one fs.stat per file — 31k+ stats on finds/crops that
+  // saturated libuv's threadpool and held the page ~3.4 s (measured
+  // 2026-12-14), so it was dropped (owner's call).
+  const [{ total, entries }, diskFreeBytes] = await Promise.all([
     time(
       "listScope",
       listScope(scope, {
@@ -345,7 +344,6 @@ export default async function AdminScopeListPage({
         keepName,
       }),
     ),
-    time("diskBytes", getScopeDiskBytes(scope)),
     time("diskFreeBytes", getScopeDiskFreeBytes(scope)),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -451,14 +449,6 @@ export default async function AdminScopeListPage({
                 </span>
               </>
             )}
-            {" • "}
-            <span className="font-medium text-gray-700">
-              {new Intl.NumberFormat("cs-CZ", {
-                maximumFractionDigits: 1,
-              }).format(diskBytes / 1_048_576)}{" "}
-              MB
-            </span>{" "}
-            na disku
             {diskFreeBytes !== null && (
               <>
                 {" • zbývá "}

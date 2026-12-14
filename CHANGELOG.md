@@ -19,6 +19,10 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
   každém syncu a po každé auditované změně v adminu; `/admin/checks` dál
   počítá naživo. `/admin/sync` místo všech kontrol čte jen počet nálezů
   bez EXIF data (jediné, co gate syncu potřebuje).
+- Stránky souborů (`/admin/files/*`) už neukazují „X MB na disku“ za
+  složku — součet byl jeden `fs.stat` na každý z 31k+ souborů (~3,4 s,
+  zahltil vlákna pro práci se soubory, takže čekal i výpis stránky).
+  Zůstává „zbývá … volných“ (jeden `statfs`). Rozhodnutí majitele.
 
 ### Admin: dočasné měření doby renderu
 - Navigace v adminu trvá několik sekund (`/admin` → `/admin/files/finds`

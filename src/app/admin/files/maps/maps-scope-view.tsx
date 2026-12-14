@@ -17,7 +17,6 @@ import {
 import { readMapInventory, type MapInventoryEntry } from "@/lib/admin/mapsV2";
 import {
   getScope,
-  getScopeDiskBytes,
   getScopeDiskFreeBytes,
 } from "@/lib/admin/scopes";
 import { checkSyncNeeded } from "@/lib/admin/syncNeeded";
@@ -125,9 +124,8 @@ export async function MapsScopeView({ sp }: { sp: SP }) {
   const sortKey: SortKey = pickString(sp.sort) === "code" ? "code" : "cislo";
   const sortDir: SortDir = pickString(sp.dir) === "desc" ? "desc" : "asc";
 
-  const [inventory, diskBytes, diskFreeBytes, photoMapIds] = await Promise.all([
+  const [inventory, diskFreeBytes, photoMapIds] = await Promise.all([
     readMapInventory(),
-    getScopeDiskBytes(scope),
     getScopeDiskFreeBytes(scope),
     getRealPhotoMapIds(),
   ]);
@@ -264,14 +262,6 @@ export async function MapsScopeView({ sp }: { sp: SP }) {
           {total.toLocaleString("cs-CZ")}{" "}
           {total === 1 ? "mapa" : total < 5 ? "mapy" : "map"}
           {query ? " v aktuálním filtru" : ""}
-          {" • "}
-          <span className="font-medium text-gray-700">
-            {new Intl.NumberFormat("cs-CZ", {
-              maximumFractionDigits: 1,
-            }).format(diskBytes / 1_048_576)}{" "}
-            MB
-          </span>{" "}
-          na disku
           {diskFreeBytes !== null && (
             <>
               {" • zbývá "}

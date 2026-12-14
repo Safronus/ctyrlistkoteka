@@ -268,8 +268,9 @@ export async function listScope(
 
 /** Total bytes used by the files directly inside a scope's directory
  *  (sum of file sizes; dotfiles and subdirectories excluded). One
- *  fs.stat per entry, run in parallel — fine for the admin file pages,
- *  which call this once per render alongside the listing. Returns 0 when
+ *  fs.stat per entry, run in parallel — on finds/crops that is 31k+ stats
+ *  (~3.4 s, saturates libuv's threadpool), so call it only behind a cache:
+ *  today just the admin overview's 30-min capacity estimate. Returns 0 when
  *  the directory doesn't exist yet. Missing/raced entries count as 0. */
 export async function getScopeDiskBytes(scope: ScopeDef): Promise<number> {
   const root = ADMIN_ROOTS[scope.rootKey];
