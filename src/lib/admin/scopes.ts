@@ -157,6 +157,21 @@ export interface ScopeEntry {
   isDirectory: boolean;
 }
 
+/** Natural, Czech-aware filename order for scope listings. `numeric: true`
+ *  compares leading-number runs as numbers, so `1+…` < `2+…` < `10+…` <
+ *  `100+…` instead of the lexicographic `1+ … 10+ … 100+ … 2+`.
+ *
+ *  ONE shared collator on purpose: `a.localeCompare(b, "cs", {…})` builds a
+ *  new collator on every call, and sorting the 31k+ finds/crops names took
+ *  ~1.4–1.9 s per page render that way (measured 2026-12-14) versus ~0.1 s
+ *  with a shared instance — same order. */
+const SCOPE_NAME_COLLATOR = new Intl.Collator("cs", {
+  numeric: true,
+  sensitivity: "base",
+});
+export const compareScopeNames = (a: string, b: string): number =>
+  SCOPE_NAME_COLLATOR.compare(a, b);
+
 /** Lists files in a scope. Returns at most `limit` entries with
  *  filename matching `query` (case-insensitive substring). Sorts by
  *  filename ascending — predictable order beats mtime here because
@@ -241,13 +256,7 @@ export async function listScope(
   const filtered = q
     ? names.filter((n) => n.toLowerCase().includes(q))
     : names;
-  // `numeric: true` triggers natural sort: leading-number runs are
-  // compared as numbers, so `1+…` < `2+…` < `10+…` < `100+…` instead
-  // of the lexicographic `1+ … 10+ … 100+ … 2+` ordering you'd get
-  // without it.
-  filtered.sort((a, b) =>
-    a.localeCompare(b, "cs", { numeric: true, sensitivity: "base" }),
-  );
+  filtered.sort(compareScopeNames);
   const offset = opts.offset ?? 0;
   const limit = opts.limit ?? 100;
   const slice = filtered.slice(offset, offset + limit);

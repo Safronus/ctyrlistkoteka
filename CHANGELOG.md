@@ -23,6 +23,10 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
   složku — součet byl jeden `fs.stat` na každý z 31k+ souborů (~3,4 s,
   zahltil vlákna pro práci se soubory, takže čekal i výpis stránky).
   Zůstává „zbývá … volných“ (jeden `statfs`). Rozhodnutí majitele.
+- Výpis souborů řadil 31k+ názvů přes `localeCompare(…, "cs", {…})`, který
+  při každém porovnání staví nový collator (~1,4–1,9 s na render). Teď
+  jeden sdílený `Intl.Collator` (`compareScopeNames`), stejné pořadí,
+  ~0,1 s.
 
 ### Admin: dočasné měření doby renderu
 - Navigace v adminu trvá několik sekund (`/admin` → `/admin/files/finds`
