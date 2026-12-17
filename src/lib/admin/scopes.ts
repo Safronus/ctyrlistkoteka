@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { ADMIN_ROOTS, type AdminRootKey, safeJoin } from "./paths";
 import { resolveV2MapFileByName, type MapV2Variant } from "./mapsV2";
+import { ADMIN_DISK_SAMPLE_SIZE } from "@/lib/constants";
 
 /** Resolves a requested filename to its actual on-disk basename
  *  inside the given root, accounting for Unicode normalization drift
@@ -275,31 +276,63 @@ export async function listScope(
   return { total: filtered.length, entries };
 }
 
-/** Total bytes used by the files directly inside a scope's directory
- *  (sum of file sizes; dotfiles and subdirectories excluded). One
- *  fs.stat per entry, run in parallel — on finds/crops that is 31k+ stats
- *  (~3.4 s, saturates libuv's threadpool), so call it only behind a cache:
- *  today just the admin overview's 30-min capacity estimate. Returns 0 when
- *  the directory doesn't exist yet. Missing/raced entries count as 0. */
-export async function getScopeDiskBytes(scope: ScopeDef): Promise<number> {
-  const root = ADMIN_ROOTS[scope.rootKey];
+/** Pick `k` distinct indices out of `0..n-1` (partial Fisher–Yates).
+ *  Returns all of them, in order, when `k >= n`. `random` must return
+ *  values in [0, 1) — injectable so tests are deterministic. */
+export function sampleIndices(
+  n: number,
+  k: number,
+  random: () => number = Math.random,
+): number[] {
+  const idx = Array.from({ length: n }, (_, i) => i);
+  if (k >= n) return idx;
+  for (let i = 0; i < k; i++) {
+    const j = i + Math.floor(random() * (n - i));
+    [idx[i], idx[j]] = [idx[j]!, idx[i]!];
+  }
+  return idx.slice(0, k);
+}
+
+/** Approximate bytes used by the files directly inside `dir` (dotfiles
+ *  skipped, subdirectories count as 0): stats a random sample and scales
+ *  its average by the entry count. Exact when the directory has at most
+ *  `sampleSize` entries. Returns 0 when the directory doesn't exist.
+ *
+ *  Sampling on purpose: statting every one of the 31k+ finds/crops files
+ *  took ~2.5–3.4 s, saturated libuv's threadpool (everything else that
+ *  touched the disk queued behind it) and still hit the admin overview
+ *  cold despite a 30-min cache (measured 2026-12-16). The figure only
+ *  feeds the rough "≈ N more finds fit" estimate. */
+export async function estimateDirBytes(
+  dir: string,
+  sampleSize: number = ADMIN_DISK_SAMPLE_SIZE,
+  random: () => number = Math.random,
+): Promise<number> {
   let names: string[];
   try {
-    names = await fs.readdir(root);
+    names = await fs.readdir(dir);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return 0;
     throw err;
   }
   names = names.filter((n) => !n.startsWith("."));
+  if (names.length === 0) return 0;
+  const picked = sampleIndices(names.length, sampleSize, random);
   const sizes = await Promise.all(
-    names.map((name) =>
+    picked.map((i) =>
       fs
-        .stat(path.join(root, name))
+        .stat(path.join(dir, names[i]!))
         .then((s) => (s.isFile() ? s.size : 0))
         .catch(() => 0),
     ),
   );
-  return sizes.reduce((sum, n) => sum + n, 0);
+  const sampled = sizes.reduce((sum, n) => sum + n, 0);
+  return Math.round((sampled / picked.length) * names.length);
+}
+
+/** `estimateDirBytes` for a scope's directory. */
+export function estimateScopeDiskBytes(scope: ScopeDef): Promise<number> {
+  return estimateDirBytes(ADMIN_ROOTS[scope.rootKey]);
 }
 
 /** Free disk space (bytes available to unprivileged users) on the

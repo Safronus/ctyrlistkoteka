@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { unstable_cache } from "next/cache";
 import {
   Activity,
   AlertTriangle,
@@ -35,31 +34,26 @@ import { readRecentAudit } from "@/lib/admin/audit";
 import { getCachedChecksSummary } from "@/lib/admin/checksSummaryCache";
 import { checkSyncNeeded } from "@/lib/admin/syncNeeded";
 import {
+  estimateScopeDiskBytes,
   getDiskUsage,
   getScope,
-  getScopeDiskBytes,
   type DiskUsage,
 } from "@/lib/admin/scopes";
 import { prisma } from "@/lib/db";
 import { getDistanceOriginLocationId } from "@/lib/admin/siteSettings";
 import { startRenderTimer } from "@/lib/admin/renderTiming";
 
-/** Total on-disk bytes of the source photos (originals + crops). Scanned
- *  sequentially so peak concurrent fs.stat stays at one scope's worth, and
- *  cached for 30 min: the figure only feeds a rough capacity estimate and
- *  drifts slowly, so we don't re-scan tens of thousands of files on every
- *  admin overview load. */
-const getFindPhotoBytes = unstable_cache(
-  async (): Promise<number> => {
-    const finds = getScope("finds");
-    const crops = getScope("crops");
-    const f = finds ? await getScopeDiskBytes(finds) : 0;
-    const c = crops ? await getScopeDiskBytes(crops) : 0;
-    return f + c;
-  },
-  ["admin-find-photo-bytes"],
-  { revalidate: 1800 },
-);
+/** Approximate on-disk bytes of the source photos (originals + crops),
+ *  estimated from a random sample of files — a few ms, so no cache. */
+async function getFindPhotoBytes(): Promise<number> {
+  const finds = getScope("finds");
+  const crops = getScope("crops");
+  const [f, c] = await Promise.all([
+    finds ? estimateScopeDiskBytes(finds) : 0,
+    crops ? estimateScopeDiskBytes(crops) : 0,
+  ]);
+  return f + c;
+}
 
 /** Time window for collapsing consecutive file.upload entries from the
  *  same operator + scope into one summary row. Match the upload form's

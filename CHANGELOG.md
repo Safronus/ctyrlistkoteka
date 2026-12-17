@@ -42,6 +42,12 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
   při každém porovnání staví nový collator (~1,4–1,9 s na render). Teď
   jeden sdílený `Intl.Collator` (`compareScopeNames`), stejné pořadí,
   ~0,1 s.
+- Odhad „≈ vejde se ještě N nálezů“ na přehledu procházel všech 31k+
+  originálů a výřezů (`fs.stat` každého, ~2,5 s, zahltilo threadpool —
+  i čtení auditu pak čekalo). 30min cache při první návštěvě po pauze
+  nepomohla (2,7–5,6 s, měřeno 2026-12-16). Teď náhodný vzorek 200 souborů
+  na složku (`estimateDirBytes`), jednotky ms, bez cache; přesnost
+  ± několik procent na hrubý odhad stačí.
 
 ### Admin: dočasné měření doby renderu
 - Navigace v adminu trvá několik sekund (`/admin` → `/admin/files/finds`

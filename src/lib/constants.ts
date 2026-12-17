@@ -100,6 +100,10 @@ export const STATS_REVALIDATE = 10 * 60; // 10 min
 export const ADMIN_CHECKS_CACHE_TAG = "admin-checks";
 export const ADMIN_CHECKS_CACHE_SECONDS = 10 * 60; // 10 min
 
+// Admin overview capacity estimate: how many random finds/crops files get
+// stat'ed to estimate the average photo footprint (instead of all 31k+).
+export const ADMIN_DISK_SAMPLE_SIZE = 200;
+
 /**
  * Find-detail page falls back to this location's first non-anonymized map
  * whenever the actual location info must be hidden — i.e. the find itself
