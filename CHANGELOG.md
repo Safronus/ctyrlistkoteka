@@ -9,6 +9,21 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Závislosti: Next.js 16.5.2 (bezpečnostní vydání) a drobné aktualizace
+- **next + eslint-config-next 16.5.2** (vydáno 2026-12-15, 5 high a 3
+  moderate advisory: DoS přes HEAD u route handlerů a v optimalizaci
+  obrázků, redirecty v Server Actions, XSS přes prefetch…). Dependabot ho
+  nenabídl, jeho týdenní běh byl dřív; aktualizováno ručně.
+- @simplewebauthn/server 14.2.1, next-intl 4.17.3, lucide-react 1.93.0;
+  dev: vite 8.4.4, postcss 8.5.35, tsx 4.23.16, @types/react 19.3.4.
+- Critical advisory vite GHSA-p4f5-76q4-ffq7 se nás netýká (8.3.x a
+  starší + dev server vystavený do sítě).
+- Alert #67 (`glob` 7 přes exceljs → archiver) zavřen jako nevyužitelný:
+  oprava existuje jen v glob 14 (jiné API, rozbilo by export xlsx), novější
+  exceljs není a zranitelnou funkci (`ignore` vzory při procházení složek)
+  nevoláme — exceljs přes archiver jen balí buffery do zipu.
+- Lint (64 warningů, 0 chyb), typecheck, 681 testů, build OK.
+
 ### Admin: přehled bez čekání na kontroly konzistence
 - Měření na produkci: přehled `/admin` trval 2–9,7 s, skoro celý čas
   zabralo všech 15 kontrol konzistence (část z nich prochází desítky tisíc
