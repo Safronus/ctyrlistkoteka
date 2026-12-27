@@ -9,6 +9,19 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Admin: kontroly konzistence v samostatném procesu (27.12.2026)
+- Souhrn 15 kontrol (2–4 s převážně CPU) pro kartu na přehledu teď počítá
+  `scripts/checks-summary.ts` v podprocesu (vzor sync runneru) a ukládá do
+  `data/.admin/checks-summary.json`; přehled jen čte soubor. Dřív běžel ve
+  webovém procesu a i přepočet `unstable_cache` „na pozadí“ zablokoval
+  ostatní požadavky na 2,3–2,8 s (měřeno 25.12.2026).
+- Přepočet po syncu, po auditované změně a když je výsledek starší 10 min;
+  nejvýš jeden běh, nával se sloučí, běh nad 2 min se zabije. Karta
+  ukazuje „spočteno před X min“ / „aktualizuje se…“.
+- Ručně: `pnpm checks-summary`. Odpadla cache `admin-checks`
+  (`revalidateTag`), konstanty `ADMIN_CHECKS_CACHE_*` nahrazeny
+  `ADMIN_CHECKS_MAX_AGE_MS` a `ADMIN_CHECKS_RECOMPUTE_TIMEOUT_MS`.
+
 ### Bezpečnost: CodeQL triáž (27.12.2026)
 - **CaSQB vlastní logo:** `style.custom.data` se vkládá do atributu SVG
   (`href="data:image/png;base64,…"`), schéma ale hlídalo jen délku. Teď

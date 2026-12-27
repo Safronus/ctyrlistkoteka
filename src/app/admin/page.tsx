@@ -31,7 +31,7 @@ import {
 import { ensureAdminAuth } from "@/lib/admin/guard";
 import { listCredentials } from "@/lib/admin/credentials";
 import { readRecentAudit } from "@/lib/admin/audit";
-import { getCachedChecksSummary } from "@/lib/admin/checksSummaryCache";
+import { getChecksSummaryForOverview } from "@/lib/admin/checksSummaryCache";
 import { checkSyncNeeded } from "@/lib/admin/syncNeeded";
 import {
   estimateScopeDiskBytes,
@@ -366,7 +366,7 @@ export default async function AdminHomePage() {
           ]}
         />
         {/* Streamed: the rest of the overview renders immediately and this
-            card fills in once the (cached) check summary resolves. */}
+            card fills in once the stored check summary has been read. */}
         <Suspense
           fallback={
             <FeatureCard
@@ -493,15 +493,31 @@ function Group({
   );
 }
 
-/** Consistency-check card. Reads the cached summary (see
- *  checksSummaryCache.ts) — a cache miss still runs all 15 checks, but inside
- *  this Suspense boundary, so it no longer holds back the whole overview. */
+/** Consistency-check card. Shows the summary the checks child process
+ *  last stored (see checksSummaryCache.ts) — a file read, so the overview
+ *  never waits on the checks themselves. */
 async function ChecksCard() {
   // TEMPORARY render timing (2026-12-14) — see renderTiming.ts.
   const timer = startRenderTimer("/admin#checks");
-  const checks = await timer.time("checksSummary", getCachedChecksSummary());
+  const { stored, refreshing } = await timer.time(
+    "checksSummary",
+    getChecksSummaryForOverview(),
+  );
   timer.done();
+  if (!stored) {
+    return (
+      <FeatureCard
+        icon={ListChecks}
+        title="Kontroly konzistence"
+        status="pending"
+        href="/admin/checks"
+        lines={["Počítám kontroly… (obnov stránku za pár sekund)", "Anonymizace, EXIF datum, originál ↔ výřez"]}
+      />
+    );
+  }
+  const checks = stored.summary;
   const checksOk = checks.totalIssues === 0;
+  const age = refreshing ? "aktualizuje se…" : checksAgeLabel(stored.computedAt);
   return (
     <FeatureCard
       icon={ListChecks}
@@ -512,15 +528,21 @@ async function ChecksCard() {
         checksOk
           ? [
               `Vše OK — všech ${checks.totalChecks} kontrol prošlo`,
-              "Anonymizace, EXIF datum, originál ↔ výřez",
+              `Anonymizace, EXIF datum, originál ↔ výřez · ${age}`,
             ]
           : [
               `${checks.totalIssues} ${pluralIssues(checks.totalIssues)} v ${checks.failedChecks} z ${checks.totalChecks} kontrol`,
-              "Klikni pro detail a opravu",
+              `Klikni pro detail a opravu · ${age}`,
             ]
       }
     />
   );
+}
+
+/** "spočteno právě teď" / "spočteno před 7 min" for the checks card. */
+function checksAgeLabel(computedAt: string): string {
+  const minutes = Math.floor((Date.now() - Date.parse(computedAt)) / 60_000);
+  return minutes < 1 ? "spočteno právě teď" : `spočteno před ${minutes} min`;
 }
 
 function FeatureCard({

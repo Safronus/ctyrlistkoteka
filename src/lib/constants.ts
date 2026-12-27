@@ -92,13 +92,14 @@ export const FIND_REVALIDATE = 24 * 60 * 60; // 24 h
 // numbers for the whole window. Keep it short so any such split self-heals in
 // minutes rather than hours.
 export const STATS_REVALIDATE = 10 * 60; // 10 min
-// Admin overview: the consistency-check summary (all 15 checks, several of
-// them full directory scans — 2–9 s and they starve the event loop) is
-// cached under this tag. Admin mutations and every sync drop it at once
-// (revalidatePublicSurfaces + appendAudit); the TTL only bounds staleness
-// after changes the app never sees, e.g. a plain rsync from the Mac.
-export const ADMIN_CHECKS_CACHE_TAG = "admin-checks";
-export const ADMIN_CHECKS_CACHE_SECONDS = 10 * 60; // 10 min
+// Admin overview: the consistency-check summary (all 15 checks, 2–4 s of
+// mostly CPU) is computed in a child process and stored on disk; see
+// src/lib/admin/checksSummaryCache.ts. Admin changes and syncs trigger a
+// recompute at once; the max age only bounds staleness after changes the
+// app never sees (e.g. a plain rsync from the Mac).
+export const ADMIN_CHECKS_MAX_AGE_MS = 10 * 60 * 1000; // 10 min
+// A run that hangs longer than this is killed (a normal one takes seconds).
+export const ADMIN_CHECKS_RECOMPUTE_TIMEOUT_MS = 2 * 60 * 1000;
 
 // Admin overview capacity estimate: how many random finds/crops files get
 // stat'ed to estimate the average photo footprint (instead of all 31k+).

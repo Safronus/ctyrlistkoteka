@@ -15,6 +15,7 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx scripts/seed.ts",
     "sync": "tsx scripts/sync.ts",
+    "checks-summary": "tsx scripts/checks-summary.ts",
     "diagnose:locations": "tsx scripts/diagnose-location-ids.ts",
     "generate-images": "tsx scripts/generate-images.ts",
     "backfill-map-thumbs": "tsx scripts/backfill-map-thumbs.ts",
