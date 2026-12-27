@@ -9,6 +9,17 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Závislosti: Dependabot #60 + mysql2 (27.12.2026)
+- **mysql2 3.24.4 → 3.27.0** (alert #68, high, GHSA-f763-mv98-7rv9: SQL
+  injection při `NO_BACKSLASH_ESCAPES`). Tahá ho jen `prisma@7.10.1`, která
+  ho pinuje natvrdo; s PostgreSQL se nenačítá, reálné riziko nulové.
+  Bezpečnostní floor v `pnpm-workspace.yaml` zvednut na `mysql2@<3.25.0 →
+  ^3.25.0`. Dependabotí security update na tom 22.12.2026 selhal.
+- Dependabot #60: next + eslint-config-next 16.5.3 (jen backporty oprav),
+  next-intl 4.17.4, lucide-react 1.94.0.
+- `pnpm audit`: žádné zranitelnosti. Lint (0 chyb), typecheck, 686 testů,
+  `prisma validate` + `generate`, build OK.
+
 ### Závislosti: Next.js 16.5.2 (bezpečnostní vydání) a drobné aktualizace
 - **next + eslint-config-next 16.5.2** (vydáno 2026-12-15, 5 high a 3
   moderate advisory: DoS přes HEAD u route handlerů a v optimalizaci
