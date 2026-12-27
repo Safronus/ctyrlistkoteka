@@ -153,6 +153,15 @@ describe("parseCasqbStyle", () => {
     expect(parseCasqbStyle({ ...CASQB_DEFAULT_STYLE, fg: "red" })).toBeNull();
     expect(parseCasqbStyle(null)).toBeNull();
   });
+
+  it("accepts only base64 logo data (it lands inside an SVG attribute)", () => {
+    const custom = { data: "iVBORw0KGgo=", width: 10, height: 10 };
+    const ok = { ...CASQB_DEFAULT_STYLE, logo: "custom" as const, custom };
+    expect(parseCasqbStyle(ok)).toEqual(ok);
+    for (const data of ['x" onerror="alert(1)', "abc<svg>", "a b", "ab==="]) {
+      expect(parseCasqbStyle({ ...ok, custom: { ...custom, data } })).toBeNull();
+    }
+  });
 });
 
 describe("casqbLogoHeightMm", () => {

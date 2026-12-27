@@ -18,6 +18,11 @@ concurrency:
   group: deploy-prod
   cancel-in-progress: false
 
+# Neither job needs more than reading the repo (checkout); the deploy job
+# only runs shell steps on the self-hosted runner.
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Lint / typecheck / test

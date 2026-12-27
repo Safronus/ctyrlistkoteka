@@ -42,8 +42,13 @@ const HEX = /^#[0-9A-Fa-f]{6}$/;
  *  the server (sharp) before it gets here, so nothing script-shaped ever
  *  lands inside a downloadable SVG. Base64, capped so a code's row stays
  *  small. */
+/** Standard base64 only: `data` is spliced into an SVG attribute
+ *  (`href="data:image/png;base64,…"`), so a quote or any other character
+ *  outside the alphabet would let a crafted style inject markup. */
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+
 export const CasqbCustomLogoSchema = z.object({
-  data: z.string().min(1).max(280_000),
+  data: z.string().min(1).max(280_000).regex(BASE64),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
 });

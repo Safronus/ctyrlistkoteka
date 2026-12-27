@@ -9,6 +9,19 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Bezpečnost: CodeQL triáž (27.12.2026)
+- **CaSQB vlastní logo:** `style.custom.data` se vkládá do atributu SVG
+  (`href="data:image/png;base64,…"`), schéma ale hlídalo jen délku. Teď
+  povoluje jen standardní base64 — uvozovka ani jiný znak už do SVG
+  nepronikne (CodeQL js/xss). Jen admin; v prohlížeči to navíc tlumila CSP.
+- **Tokeny `/go/`:** losování bez vychýlení (rejection sampling); dřív
+  `bajt % 57` zvýhodňoval 28 znaků o 25 %. Stávající tokeny beze změny.
+- **`deploy.yml`:** `permissions: contents: read` jako ostatní workflow.
+- Zavřeno s odůvodněním: path-injection v importu ZIP (6×, `uploadId`
+  hlídá UUID regex), SHA-256 v `crewMap.ts` (jen srovnání stejné délky,
+  ne ukládání hesla), `rejectUnauthorized: false` v runtime kontrole TLS
+  (záměr — čte expiraci a neověřený řetěz sama hlásí).
+
 ### Závislosti: Dependabot #60 + mysql2 (27.12.2026)
 - **mysql2 3.24.4 → 3.27.0** (alert #68, high, GHSA-f763-mv98-7rv9: SQL
   injection při `NO_BACKSLASH_ESCAPES`). Tahá ho jen `prisma@7.10.1`, která
