@@ -9,6 +9,20 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Vánoční efekt detailu + oprava odhlašování po reloadu (30.12.2026)
+- **Nový efekt `christmas` („Vánoční noc“)** pro `/admin/special`: tmavě
+  modrá noční obloha s třpytivými hvězdami za obsahem, nahoře blikající
+  řetěz světýlek, padající sníh a vánoční ozdoby (dárečky ve třech barvách,
+  stromeček, betlémská hvězda, zvoneček, červená baňka se čtyřlístkem).
+  Čisté CSS + inline SVG, `pointer-events: none`, `prefers-reduced-motion`
+  vše zastaví. Tmavé pozadí detailu je zobecněné (`DARK_TONE`: `hellish`
+  beze změny, nový `night`).
+- **Admin: po přihlášení plné načtení stránky** (`window.location.assign`
+  místo `router.replace` + `refresh`) v loginu i setupu. Session cookie je
+  `SameSite=Strict`; když se admin poprvé otevřel odkazem z jiné aplikace,
+  reload se počítal jako cross-site a cookie se nepošle → nové přihlášení.
+  Strict zůstává (docs/gotchas.md #40).
+
 ### Admin: kontroly konzistence v samostatném procesu (27.12.2026)
 - Souhrn 15 kontrol (2–4 s převážně CPU) pro kartu na přehledu teď počítá
   `scripts/checks-summary.ts` v podprocesu (vzor sync runneru) a ukládá do

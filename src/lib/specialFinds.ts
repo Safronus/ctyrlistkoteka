@@ -6,7 +6,12 @@ import { z } from "zod";
  * filesystem read/write lives in specialFinds.server.ts.
  */
 
-export const SPECIAL_EFFECTS = ["record", "heavenly", "hellish"] as const;
+export const SPECIAL_EFFECTS = [
+  "record",
+  "heavenly",
+  "hellish",
+  "christmas",
+] as const;
 export type SpecialEffect = (typeof SPECIAL_EFFECTS)[number];
 
 export interface SpecialFind {
@@ -19,6 +24,7 @@ export const SPECIAL_EFFECT_LABELS: Record<SpecialEffect, string> = {
   record: "Rekord 🏆 (zlatá + tricolor + jiskřičky)",
   heavenly: "Nebeský 😇 (zelená sprška čtyřlístků)",
   hellish: "Pekelný 😈 (uhlíky + rudá vinětace)",
+  christmas: "Vánoční 🎄 (noční obloha, sníh, světýlka, dárečky)",
 };
 
 export const specialFindSchema = z.object({

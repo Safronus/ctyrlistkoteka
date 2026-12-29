@@ -14,6 +14,7 @@ import { FindState, ImageType } from "@/generated/prisma/enums";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { DetailVibeOverlay } from "@/components/finds/detail-vibe-overlay";
+import { ChristmasSky } from "@/components/finds/christmas-overlay";
 import { MapOverlay } from "@/components/map/map-overlay";
 import { GpsValue } from "@/components/finds/gps-value";
 import { ImageGallery } from "@/components/finds/image-gallery";
@@ -269,12 +270,20 @@ export default async function FindDetailPage({ params }: PageProps) {
     photoDisplay(900, 1200, { rotate: false, minWidthPx: NAV_MIN_WIDTH_PX })!;
 
   // Special atmospheric effect for this find (record / heavenly /
-  // hellish), resolved from the admin-assignable config (defaults seed
-  // 111→heavenly, 666→hellish, record→record). The overlay is full-
-  // viewport `position: fixed` so it doesn't affect layout; `hellish`
-  // also darkens the article gradient.
+  // hellish / christmas), resolved from the admin-assignable config
+  // (defaults seed 111→heavenly, 666→hellish, record→record). The overlay
+  // is full-viewport `position: fixed` so it doesn't affect layout;
+  // `hellish` and `christmas` also put the detail on a dark backdrop.
   const effect = effectForFind(find.id, await getSpecialFinds());
-  const hellish = effect === "hellish";
+  // Effects that put the whole detail on a dark backdrop: text colours
+  // switch to that backdrop's palette (red for #666, icy blue for the
+  // Christmas night). null = the regular light page.
+  const darkTone: DarkTone | null =
+    effect === "hellish"
+      ? "hellish"
+      : effect === "christmas"
+        ? "night"
+        : null;
 
   // LOST finds get a quiet elegy treatment, driven by the data state
   // (not the admin effect config): muted gallery photos, a dashed
@@ -522,7 +531,7 @@ export default async function FindDetailPage({ params }: PageProps) {
       <nav
         aria-label={t("navAriaLabel")}
         className={`relative flex flex-col gap-3 text-sm ${
-          hellish ? "text-red-300/80" : "text-gray-500"
+          darkTone ? DARK_TONE[darkTone].nav : "text-gray-500"
         }`}
       >
         <div className="pointer-events-none absolute inset-x-0 top-1/2 hidden -translate-y-1/2 md:block">
@@ -539,13 +548,13 @@ export default async function FindDetailPage({ params }: PageProps) {
           <CloverNavLink
             direction="prev"
             id={adjacent.prevId}
-            hellish={hellish}
+            tone={darkTone}
             t={t}
           />
           <h1
             aria-label={t("h1", { id: find.id })}
             className={`whitespace-nowrap text-2xl font-bold ${
-              hellish ? "text-red-100" : "text-gray-900"
+              darkTone ? DARK_TONE[darkTone].heading : "text-gray-900"
             }`}
           >
             <span aria-hidden>🍀#{find.id}</span>
@@ -553,7 +562,7 @@ export default async function FindDetailPage({ params }: PageProps) {
           <CloverNavLink
             direction="next"
             id={adjacent.nextId}
-            hellish={hellish}
+            tone={darkTone}
             t={t}
           />
         </div>
@@ -607,7 +616,7 @@ export default async function FindDetailPage({ params }: PageProps) {
         <section className="space-y-4">
           <h2
             className={`text-center text-lg font-semibold ${
-              hellish ? "text-red-100" : "text-gray-900"
+              darkTone ? DARK_TONE[darkTone].heading : "text-gray-900"
             }`}
           >
             {t("panelLocation")}
@@ -647,12 +656,13 @@ export default async function FindDetailPage({ params }: PageProps) {
           {/* Below the map, constrained to the SAME width as the photo/map
             above so the facts' labels/values align with the map's left/
             right edges (falls back to max-w-2xl when there's no photo).
-            On the hellish #666 the whole detail sits on a near-black
-            gradient — the grey facts/nav would vanish, so they get a light
-            card to read against (the map above already is one). */}
+            On a dark-backdrop effect (hellish #666, Christmas night) the
+            whole detail sits on a dark gradient — the grey facts/nav would
+            vanish, so they get a light card to read against (the map above
+            already is one). */}
           <div
             className={`mx-auto w-full space-y-3 ${photoBox ? "" : "max-w-2xl"} ${
-              hellish ? "rounded-xl bg-white/90 p-4" : ""
+              darkTone ? "rounded-xl bg-white/90 p-4" : ""
             }`}
             style={
               photoBox
@@ -863,14 +873,15 @@ export default async function FindDetailPage({ params }: PageProps) {
       {jsonLd && <JsonLd data={jsonLd} />}
       <DetailVibeOverlay effect={effect} />
       {/* Ambient particle overlays. Suppressed only when a config-assigned
-          effect (record/heavenly/hellish) owns the viewport. Lost and
+          effect (record/heavenly/hellish/christmas) owns the viewport. Lost and
           anonymized are independent, so an anonymized + lost find rises
           BOTH ghosts and question marks. */}
       {isLost && !effect && <LostOverlay />}
       {find.isAnonymized && !effect && <AnonymizedOverlay />}
       {find.states.includes(FindState.DONATED) && !effect && <DonatedOverlay />}
-      {hellish ? (
-        <div className="min-h-screen bg-gradient-to-br from-gray-950 via-red-950/85 to-black">
+      {darkTone ? (
+        <div className={`min-h-screen ${DARK_TONE[darkTone].backdrop}`}>
+          {darkTone === "night" && <ChristmasSky />}
           {detail}
         </div>
       ) : (
@@ -879,6 +890,32 @@ export default async function FindDetailPage({ params }: PageProps) {
     </>
   );
 }
+
+/** Dark backdrops an effect can put behind the whole detail. */
+type DarkTone = "hellish" | "night";
+
+const DARK_TONE: Record<
+  DarkTone,
+  { backdrop: string; nav: string; heading: string; soft: string; link: string }
+> = {
+  hellish: {
+    backdrop: "bg-gradient-to-br from-gray-950 via-red-950/85 to-black",
+    nav: "text-red-300/80",
+    heading: "text-red-100",
+    soft: "text-red-300/70",
+    link: "text-red-300/80 transition hover:text-red-100",
+  },
+  // Christmas night sky: the stars layer (ChristmasSky) sits between this
+  // gradient and the content.
+  night: {
+    backdrop:
+      "relative isolate bg-gradient-to-b from-slate-950 via-indigo-950 to-blue-950",
+    nav: "text-sky-200/80",
+    heading: "text-sky-50",
+    soft: "text-sky-200/70",
+    link: "text-sky-200/80 transition hover:text-white",
+  },
+};
 
 type FindDetailT = (
   key: string,
@@ -1392,14 +1429,14 @@ function FindLocationMarker({
 function CloverNavLink({
   direction,
   id,
-  hellish = false,
+  tone = null,
   t,
 }: {
   direction: "prev" | "next";
   id: number | null;
-  /** When the surrounding page is the hellish #666 variant, the link
-   *  needs red/light colours to stay readable on the dark gradient. */
-  hellish?: boolean;
+  /** On a dark-backdrop effect the link needs that backdrop's light
+   *  colours to stay readable on the dark gradient. */
+  tone?: DarkTone | null;
   t: FindDetailT;
 }) {
   if (id === null) {
@@ -1410,7 +1447,7 @@ function CloverNavLink({
     return (
       <span
         className={`inline-flex items-center gap-1.5 whitespace-nowrap text-sm ${
-          hellish ? "text-red-300/70" : "text-gray-400"
+          tone ? DARK_TONE[tone].soft : "text-gray-400"
         }`}
       >
         <span aria-hidden className="text-lg leading-none opacity-60">
@@ -1437,8 +1474,8 @@ function CloverNavLink({
   }
   const label =
     direction === "prev" ? t("prevWithId", { id }) : t("nextWithId", { id });
-  const cls = hellish
-    ? "text-red-300/80 transition hover:text-red-100"
+  const cls = tone
+    ? DARK_TONE[tone].link
     : "text-gray-500 transition hover:text-brand-700";
   return (
     <Link

@@ -1,3 +1,4 @@
+import { ChristmasOverlay } from "./christmas-overlay";
 import { HeavenlyOverlay } from "./heavenly-overlay";
 import { HellishOverlay } from "./hellish-overlay";
 import { RecordOverlay } from "./record-overlay";
@@ -18,5 +19,6 @@ export function DetailVibeOverlay({
   if (effect === "record") return <RecordOverlay />;
   if (effect === "heavenly") return <HeavenlyOverlay />;
   if (effect === "hellish") return <HellishOverlay />;
+  if (effect === "christmas") return <ChristmasOverlay />;
   return null;
 }
