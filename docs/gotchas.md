@@ -1028,3 +1028,20 @@ větvi se nikdy nedostane. Ověření: v `.next/node_modules/` musí být symlin
 `exceljs-<hash>` a round-trip `new Workbook() → writeBuffer → load` přes
 něj projde. Až exceljs zvedne unzipper sám, override zruš; external může
 zůstat.
+
+## 40. Po přihlášení plné načtení stránky — `SameSite=Strict` a reload
+
+Session cookie `ctyr_admin` je `SameSite=Strict`. Když se admin poprvé
+otevře **odkazem z jiné aplikace nebo webu** (chat, Termius, poznámky…),
+prohlížeč si u toho dokumentu pamatuje, že návštěva přišla zvenku. Přihlášení
+(server action = požadavek ze stejné stránky) cookie nastaví a proklikávání
+přes klientský router ji posílá, takže všechno vypadá v pořádku — ale
+**reload** se počítá jako opakování té původní cross-site navigace a cookie
+se Strict se nepošle → zpátky na login. Hlášeno 29.12.2026.
+
+Oprava: login i setup po úspěchu dělají `window.location.assign("/admin")`
+místo `router.replace` + `router.refresh`. Tuhle navigaci spouští naše
+stránka, takže nový dokument je „same-site“ a jeho reloady cookie pošlou.
+Strict zůstává. (Vedlejší efekt staré verze: replace + refresh renderovaly
+`/admin` dvakrát po sobě — nejspíš ty dvojice řádků po ~3 s v
+`admin_render_timing`.)

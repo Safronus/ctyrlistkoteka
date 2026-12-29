@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { startRegistration } from "@simplewebauthn/browser";
 import { KeyRound, ShieldAlert } from "lucide-react";
 import {
@@ -10,7 +9,6 @@ import {
 } from "./actions";
 
 export function SetupForm() {
-  const router = useRouter();
   const [label, setLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -38,8 +36,12 @@ export function SetupForm() {
         setError(finish.error ?? "Ověření registrace selhalo.");
         return;
       }
-      router.replace("/admin");
-      router.refresh();
+      // Full navigation, not router.replace: the session cookie is
+      // SameSite=Strict, and a page first opened from another app/site
+      // stays "cross-site" for its reloads — the browser would then drop
+      // the cookie and bounce back to the login (docs/gotchas.md #40).
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload is the point (gotchas #40)
+      window.location.assign("/admin");
     });
   };
 
