@@ -26,6 +26,8 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
   `/admin/special` obnovovalo domov, seznamy, mapu a statistiky, ale ne
   detail `/sbirka/[id]` (ISR 24 h, předgenerovaný při buildu) — nový efekt
   se ukázal až po dni nebo po deployi. Teď se revaliduje i detail.
+- `AGENTS.md`, který od Next 16.5 zapisuje `next dev`, je v `.gitignore`
+  (kontext pro AI drží `CLAUDE.md` + `ops/`; rozhodnutí majitele).
 - **Odstraněno dočasné měření renderu** (`renderTiming.ts`, log
   `admin_render_timing`). Výsledek: `/admin` 2–9,7 s → 0,2–0,3 s,
   `/admin/files/finds|crops` 2–3,8 s → ~0,4 s (ověřeno 29.12.2026).

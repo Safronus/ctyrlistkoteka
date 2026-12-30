@@ -64,6 +64,10 @@ src/generated/
 
 # Next.js typy (auto-generated)
 next-env.d.ts
+# Agent instructions that `next dev` (16.5+) writes and re-creates on every
+# run (generate-agent-files.js). Kept out of the repo on purpose: the
+# project's AI context is CLAUDE.md + ops/ (owner's call, 30.12.2026).
+/AGENTS.md
 
 # Dočasné
 tmp/
