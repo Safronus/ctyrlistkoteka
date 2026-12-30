@@ -105,6 +105,12 @@ export const ADMIN_CHECKS_RECOMPUTE_TIMEOUT_MS = 2 * 60 * 1000;
 // stat'ed to estimate the average photo footprint (instead of all 31k+).
 export const ADMIN_DISK_SAMPLE_SIZE = 200;
 
+// Process memory sampling (src/lib/memorySampler.ts): one log line per
+// interval so a slow climb towards PM2's max_memory_restart can be told
+// apart — JS heap vs native memory (sharp/libvips, buffers). Diagnostic,
+// added 30.12.2026; remove once the cause is known.
+export const MEMORY_SAMPLE_INTERVAL_MS = 10 * 60 * 1000; // 10 min
+
 /**
  * Find-detail page falls back to this location's first non-anonymized map
  * whenever the actual location info must be hidden — i.e. the find itself

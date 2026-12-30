@@ -9,6 +9,17 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2026-12
 
+### Diagnostika paměti procesu (30.12.2026, dočasné)
+- PM2 restartuje web při překročení `max_memory_restart` (1 GB) — od
+  listopadu několikrát denně, 23.12.2026 21×. Nový `src/instrumentation.ts`
+  při startu (jen produkce, Node runtime) spustí `src/lib/memorySampler.ts`:
+  každých 10 min jeden řádek `process_memory` (rss, heapUsed, heapTotal,
+  external, arrayBuffers v MB, uptime) do PM2 logu. Jen čísla. Rozliší
+  únik v JS heapu od nativní paměti (sharp/libvips, buffery). Po zjištění
+  příčiny odstranit.
+- Restarty v 06:0x a 18:0x UTC jsou záměrné: `ctyrlistkoteka-sync.timer`
+  (`pnpm sync && pm2 reload` dvakrát denně).
+
 ### Vánoční efekt detailu + oprava odhlašování po reloadu (30.12.2026)
 - **Nový efekt `christmas` („Vánoční noc“)** pro `/admin/special`: tmavě
   modrá noční obloha s třpytivými hvězdami za obsahem, nahoře blikající
