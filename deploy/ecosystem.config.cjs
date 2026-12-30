@@ -32,7 +32,14 @@ module.exports = {
       // first — see gotcha 33.
       instances: 1,
       exec_mode: 'cluster',
-      max_memory_restart: '1G',
+      // Raised 1G → 2G on 30.12.2026 (owner's call): the process hit 1 GB
+      // several times a day since 11/2026 (21× on 23.12.2026, during a
+      // crawler burst on /mapa), and each restart is a short outage with a
+      // single instance. The VPS has ~12 GB RAM with ~9.8 GB available.
+      // NOTE: `pm2 reload` (deploy) does NOT re-read this file — apply with
+      // `pm2 delete ctyrlistkoteka && pm2 start deploy/ecosystem.config.cjs
+      // && pm2 save` (ops/docs/deployment.md).
+      max_memory_restart: '2G',
       env: {
         NODE_ENV: 'production',
       },

@@ -19,6 +19,13 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
   příčiny odstranit.
 - Restarty v 06:0x a 18:0x UTC jsou záměrné: `ctyrlistkoteka-sync.timer`
   (`pnpm sync && pm2 reload` dvakrát denně).
+- `max_memory_restart` zvýšen z 1G na **2G** (rozhodnutí majitele;
+  restart = krátký výpadek, VPS má ~12 GB RAM). Deploy (`pm2 reload`) ho
+  nenačte — na serveru se jednou aplikuje `pm2 delete` + `pm2 start
+  deploy/ecosystem.config.cjs` + `pm2 save`.
+- Zjištění: 23.12.2026 crawlery ~95 tisíc požadavků (ClaudeBot 81 tisíc),
+  z toho ~49 tisíc na varianty `/mapa?find=…` — na mapu odkazuje každý
+  detail nálezu a `/mapa` je nejdražší dynamická stránka (~2,3 s).
 
 ### Vánoční efekt detailu + oprava odhlašování po reloadu (30.12.2026)
 - **Nový efekt `christmas` („Vánoční noc“)** pro `/admin/special`: tmavě
