@@ -31,10 +31,11 @@ function refresh() {
   // panels, both behind the "stats" data cache — revalidatePath alone left
   // them up to 10 minutes stale.
   revalidatePublicSurfaces();
-  // The find detail reads the config too, and it is ISR (24 h) and
-  // pre-rendered at build. revalidatePublicSurfaces() does NOT cover it,
-  // so until 30.12.2026 a newly assigned effect only appeared after a day
-  // or the next deploy. Every detail page, on purpose: we don't know which
+  // The find detail reads the config as well. It currently renders
+  // dynamically (build route table: ƒ), so this is a cheap no-op today —
+  // kept so an effect change stays visible at once should the page ever
+  // become ISR (it declares `revalidate = 86400`), the same form the other
+  // admin actions use. Every detail page on purpose: we don't know which
   // find lost its effect (e.g. the previous record).
   revalidatePath("/[locale]/sbirka/[id]", "page");
   revalidatePath("/admin/special");

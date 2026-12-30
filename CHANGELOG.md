@@ -22,10 +22,13 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
   `SameSite=Strict`; když se admin poprvé otevřel odkazem z jiné aplikace,
   reload se počítal jako cross-site a cookie se nepošle → nové přihlášení.
   Strict zůstává (docs/gotchas.md #40).
-- **Efekty: přiřazení se na detailu projeví hned.** Uložení na
-  `/admin/special` obnovovalo domov, seznamy, mapu a statistiky, ale ne
-  detail `/sbirka/[id]` (ISR 24 h, předgenerovaný při buildu) — nový efekt
-  se ukázal až po dni nebo po deployi. Teď se revaliduje i detail.
+- Uložení efektu na `/admin/special` revaliduje i detail `/sbirka/[id]`.
+  **Oprava popisu (30.12.2026):** původně tu stálo, že detail je ISR 24 h a
+  efekt se bez toho ukáže až po dni — to neplatí. Detail se renderuje
+  dynamicky (`ƒ` v tabulce tras buildu) a data čte bez cache, takže efekt
+  i změny ze syncu jsou vidět hned; revalidace je jen pojistka pro případ,
+  že by se detail někdy stal ISR. Efekt u 31820/31821 chyběl, protože ještě
+  nebyl přiřazený.
 - `AGENTS.md`, který od Next 16.5 zapisuje `next dev`, je v `.gitignore`
   (kontext pro AI drží `CLAUDE.md` + `ops/`; rozhodnutí majitele).
 - **Odstraněno dočasné měření renderu** (`renderTiming.ts`, log
