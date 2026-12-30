@@ -41,10 +41,10 @@ import {
 } from "@/lib/admin/scopes";
 import { prisma } from "@/lib/db";
 import { getDistanceOriginLocationId } from "@/lib/admin/siteSettings";
-import { startRenderTimer } from "@/lib/admin/renderTiming";
 
 /** Approximate on-disk bytes of the source photos (originals + crops),
- *  estimated from a random sample of files — a few ms, so no cache. */
+ *  estimated from a random sample of files — ~0.1–0.2 s on production
+ *  (mostly listing the two 31k-entry directories), so no cache. */
 async function getFindPhotoBytes(): Promise<number> {
   const finds = getScope("finds");
   const crops = getScope("crops");
@@ -126,14 +126,8 @@ function formatActivityTimeOnly(ts: string): string {
 }
 
 export default async function AdminHomePage() {
-  // TEMPORARY render timing (2026-12-14) — see renderTiming.ts.
-  const timer = startRenderTimer("/admin");
-  const { time } = timer;
-  await time("auth", ensureAdminAuth());
-  const distanceOriginId = await time(
-    "distanceOrigin",
-    getDistanceOriginLocationId(),
-  );
+  await ensureAdminAuth();
+  const distanceOriginId = await getDistanceOriginLocationId();
   const [
     credentials,
     recentRaw,
@@ -144,23 +138,22 @@ export default async function AdminHomePage() {
     findCount,
     findPhotoBytes,
   ] = await Promise.all([
-    time("credentials", listCredentials()),
+    listCredentials(),
     // Pull a larger tail than we ultimately display — when a single
     // batch upload writes 50 rows, we still want 20 logical events on
     // screen after aggregation.
-    time("audit", readRecentAudit(200)),
+    readRecentAudit(200),
     // Per-scope sync-needed checks for the tile indicators below.
     // Each call does a dir-mtime vs. last-sync-success comparison —
     // bounded by the directory count for the scope (1–2 dirs),
     // negligible overhead even on cold cache.
-    time("syncNeeded:finds", checkSyncNeeded(["finds"])),
-    time("syncNeeded:maps", checkSyncNeeded(["maps"])),
-    time("syncNeeded:meta", checkSyncNeeded(["meta"])),
-    time("diskUsage", getDiskUsage()),
-    time("findCount", prisma.find.count()),
-    time("findPhotoBytes", getFindPhotoBytes()),
+    checkSyncNeeded(["finds"]),
+    checkSyncNeeded(["maps"]),
+    checkSyncNeeded(["meta"]),
+    getDiskUsage(),
+    prisma.find.count(),
+    getFindPhotoBytes(),
   ]);
-  timer.done();
   // Rough "how many more finds fit": average on-disk footprint per find
   // (originals + crops) projected onto the free space. null when we can't
   // divide (no finds yet, or the figure isn't available).
@@ -497,13 +490,7 @@ function Group({
  *  last stored (see checksSummaryCache.ts) — a file read, so the overview
  *  never waits on the checks themselves. */
 async function ChecksCard() {
-  // TEMPORARY render timing (2026-12-14) — see renderTiming.ts.
-  const timer = startRenderTimer("/admin#checks");
-  const { stored, refreshing } = await timer.time(
-    "checksSummary",
-    getChecksSummaryForOverview(),
-  );
-  timer.done();
+  const { stored, refreshing } = await getChecksSummaryForOverview();
   if (!stored) {
     return (
       <FeatureCard

@@ -27,12 +27,16 @@ async function persist(list: SpecialFind[]): Promise<void> {
 }
 
 function refresh() {
-  // The find detail (ISR) + /statistiky read the config; revalidate the
-  // whole locale tree so a newly-assigned effect shows on the next visit.
   // The record effect feeds /statistiky (jubilee section) and the home
   // panels, both behind the "stats" data cache — revalidatePath alone left
   // them up to 10 minutes stale.
   revalidatePublicSurfaces();
+  // The find detail reads the config too, and it is ISR (24 h) and
+  // pre-rendered at build. revalidatePublicSurfaces() does NOT cover it,
+  // so until 30.12.2026 a newly assigned effect only appeared after a day
+  // or the next deploy. Every detail page, on purpose: we don't know which
+  // find lost its effect (e.g. the previous record).
+  revalidatePath("/[locale]/sbirka/[id]", "page");
   revalidatePath("/admin/special");
 }
 

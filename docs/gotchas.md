@@ -1044,4 +1044,4 @@ místo `router.replace` + `router.refresh`. Tuhle navigaci spouští naše
 stránka, takže nový dokument je „same-site“ a jeho reloady cookie pošlou.
 Strict zůstává. (Vedlejší efekt staré verze: replace + refresh renderovaly
 `/admin` dvakrát po sobě — nejspíš ty dvojice řádků po ~3 s v
-`admin_render_timing`.)
+`admin_render_timing` (dočasné měření, odstraněno 30.12.2026).)
