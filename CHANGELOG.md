@@ -7,6 +7,19 @@ seskupené po datech. Vyčerpávající historie je v `git log` — sem patří
 jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 (pravidlo: docs / changelog / readme se drží aktuální).
 
+## 2027-01
+
+### Závislosti (01.01.2027)
+- Dependabot #61 (minor/patch): lucide-react 1.96.0, next-intl 4.17.5,
+  react-easy-crop 6.3.0, svg2pdf.js 2.10.0, vite 8.4.6.
+- Bezpečnostní spodní hranice v `pnpm-workspace.yaml` pro vývojové
+  nástroje (eslint, sonarjs, typescript-estree): `minimatch` ≥ 11.0.25,
+  `@isaacs/nonrecursive-glob-match` ≥ 1.1.11, `js-yaml` ≥ 4.3.3 (dřív
+  4.3.2). Do produkčního bundlu nejdou; `pnpm audit` je čistý i s dev
+  závislostmi.
+- Dependabot #62 (prisma 8, major) zatím odložen — migrace CLI
+  i `@prisma/client` bude samostatný úkol.
+
 ## 2026-12
 
 ### Diagnostika paměti procesu (30.12.2026, dočasné)
