@@ -1,0 +1,45 @@
+#!/usr/sbin/nft -f
+#
+# RustDesk guard — closes the RustDesk web-client WebSocket ports
+# (hbbs 21118, hbbr 21119) to the outside world.
+#
+# Why: the owner uses only the desktop and mobile apps, which need
+# 21115-21117 (+ 21116/udp). 21118/21119 exist solely for the browser web
+# client; RustDesk's own docs say to keep them closed when it is not used.
+# The containers run with `network_mode: host`, so the host INPUT hook
+# applies to them (no Docker port publishing that would bypass it).
+#
+# Separate table on purpose: it does not touch the SSH allowlist, the
+# permaban table or fail2ban. It only drops; `policy accept` leaves every
+# other port to the other tables.
+#
+# ┌─ INSTALL (on the VPS, from /var/www/ctyrlistkoteka) ───────────────┐
+# │ 1) Syntax check, changes nothing:                                  │
+# │      sudo nft -c -f deploy/nftables-rustdesk-guard.nft             │
+# │ 2) Persist (nftables.conf includes /etc/nftables.d/*.nft):         │
+# │      sudo install -m 644 deploy/nftables-rustdesk-guard.nft \      │
+# │        /etc/nftables.d/rustdesk-guard.nft                          │
+# │ 3) Load ONLY this file — never `nft -f /etc/nftables.conf` here,    │
+# │    it may start with `flush ruleset` and wipe Docker/iptables      │
+# │    rules added at runtime:                                         │
+# │      sudo nft -f /etc/nftables.d/rustdesk-guard.nft                │
+# │ 4) Verify: sudo nft list table inet rustdesk_guard                 │
+# │ Undo:  sudo nft delete table inet rustdesk_guard                   │
+# │        + remove /etc/nftables.d/rustdesk-guard.nft                 │
+# └────────────────────────────────────────────────────────────────────┘
+
+# Idempotent reload: make sure the table exists (so `delete` cannot fail on
+# a clean system), delete it, define it again. `nft -f` applies the whole
+# file as one atomic transaction, so a repeated load never duplicates rules.
+table inet rustdesk_guard
+delete table inet rustdesk_guard
+
+table inet rustdesk_guard {
+    chain input {
+        type filter hook input priority -5; policy accept;
+
+        # RustDesk web client only (hbbs WebSocket 21118, hbbr WebSocket
+        # 21119) — IPv4 and IPv6 alike (inet family).
+        iifname != "lo" tcp dport { 21118, 21119 } counter drop
+    }
+}
