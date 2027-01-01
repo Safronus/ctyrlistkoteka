@@ -9,6 +9,16 @@ jen to, co stojí za zapamatování. **Každou podstatnou změnu sem přidej**
 
 ## 2027-01
 
+### Post-kvantová výměna klíčů v TLS (01.01.2027)
+- `deploy/nginx-conf.d/ssl-hardening.conf`: `ssl_conf_command Groups
+  X25519MLKEM768:X25519:secp384r1:secp256r1` — hybridní ML-KEM-768 +
+  X25519 jako první volba, klasické křivky jako fallback pro starší
+  klienty. Reakce na USG Joint Statement on PQC (30.12.2026: ECC mimo
+  P-384/P-521 „rychle převést“). Certifikát je ECDSA P-384 (mimo seznam).
+  Certbotův `options-ssl-nginx.conf` zůstává nedotčený.
+- `deploy/nftables-rustdesk-guard.nft`: zavře nepoužívané porty webového
+  klienta RustDesku (21118/21119).
+
 ### Závislosti (01.01.2027)
 - Dependabot #61 (minor/patch): lucide-react 1.96.0, next-intl 4.17.5,
   react-easy-crop 6.3.0, svg2pdf.js 2.10.0, vite 8.4.6.
